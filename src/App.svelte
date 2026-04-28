@@ -5,33 +5,51 @@
   import Configurator from './components/Configurator.svelte'
   import SessionQueue from './components/SessionQueue.svelte'
   import ExportBar from './components/ExportBar.svelte'
+  import ChassisFrame from './components/chassis/ChassisFrame.svelte'
+  import Panel from './components/chassis/Panel.svelte'
+  import Transport from './components/Transport.svelte'
+  import UpgradeModal from './components/UpgradeModal.svelte'
+  import SimpleView from './components/SimpleView.svelte'
+  import { viewModeStore } from './lib/stores/view'
+
+  let upgradeOpen = $state(false)
 </script>
 
-<div class="dp-grain min-h-screen bg-[var(--color-dp-base)] text-[var(--color-dp-text)] flex flex-col" style="background: radial-gradient(ellipse at 20% 0%, rgba(255,107,0,0.04) 0%, transparent 50%), radial-gradient(ellipse at 80% 100%, rgba(90,65,54,0.06) 0%, transparent 50%), var(--color-dp-base);">
+<ChassisFrame>
   <Header />
-  <main class="flex-1 flex flex-col lg:flex-row gap-4 p-4 overflow-hidden">
-    <div class="flex-[3] flex flex-col gap-4 min-w-0 overflow-y-auto">
-      <div class="bg-[var(--color-dp-elevated)] p-4">
-        <h2 class="text-sm font-bold font-['Space_Grotesk'] text-[var(--color-dp-text-muted)] uppercase tracking-[-0.02em] mb-3">Groove Library</h2>
-        <GrooveLibrary />
+
+  {#if $viewModeStore === 'simple'}
+    <SimpleView onUpgradeRequest={() => upgradeOpen = true} />
+  {:else}
+    <div style="display:grid;grid-template-columns:1fr 520px;background:#0a0a0a;position:relative;">
+      <div style="padding:14px 18px 14px 14px;background:linear-gradient(180deg,#2a2a2a 0%,#222 100%);position:relative;">
+        <Panel title="Groove Library" subtitle="DRUM PATTERN ARCHIVE" led="active" statusLabel="ACTIVE" screwVariants={[1,2,3,4]}>
+          <GrooveLibrary />
+        </Panel>
+
+        <Panel title="Grid Editor" led="idle" screwVariants={[2,3,1,4]}>
+          {#snippet headerRight()}
+            <Transport />
+          {/snippet}
+          <GridEditor />
+        </Panel>
       </div>
-      <div class="bg-[var(--color-dp-sunken)] p-4 overflow-x-auto shadow-[inset_0_2px_6px_rgba(0,0,0,0.4)]">
-        <h2 class="text-sm font-bold font-['Space_Grotesk'] text-[var(--color-dp-text-muted)] uppercase tracking-[-0.02em] mb-3">Grid Editor</h2>
-        <GridEditor />
+
+      <div style="padding:14px 14px 14px 18px;background:linear-gradient(180deg,#2a2a2a 0%,#222 100%);position:relative;">
+        <Panel title="Configurator" led="active" statusLabel="ARMED" screwVariants={[3,4,2,1]}>
+          <Configurator />
+        </Panel>
+
+        <Panel title="Session Queue" led="idle" screwVariants={[1,4,2,3]}>
+          <SessionQueue />
+        </Panel>
       </div>
+
+      <div style="position:absolute;top:0;bottom:0;left:calc(100% - 520px - 8px);width:16px;background:linear-gradient(90deg,#060606 0%,#1a1a1a 50%,#060606 100%);box-shadow:inset 2px 0 4px rgba(0,0,0,.8),inset -2px 0 4px rgba(0,0,0,.8);z-index:1;pointer-events:none;"></div>
     </div>
-    <div class="flex-[2] flex flex-col gap-4 min-w-0 overflow-y-auto">
-      <div class="bg-[var(--color-dp-elevated)] p-4 overflow-y-auto">
-        <h2 class="text-sm font-bold font-['Space_Grotesk'] text-[var(--color-dp-text-muted)] uppercase tracking-[-0.02em] mb-3">Configurator</h2>
-        <Configurator />
-      </div>
-      <div class="bg-[var(--color-dp-elevated)] p-4">
-        <h2 class="text-sm font-bold font-['Space_Grotesk'] text-[var(--color-dp-text-muted)] uppercase tracking-[-0.02em] mb-3">Session</h2>
-        <SessionQueue />
-      </div>
-    </div>
-  </main>
-  <footer class="px-6 py-3 bg-[var(--color-dp-surface)] shadow-[0_-2px_8px_rgba(0,0,0,0.3)]">
-    <ExportBar />
-  </footer>
-</div>
+  {/if}
+
+  <ExportBar onUpgradeRequest={() => upgradeOpen = true} />
+</ChassisFrame>
+
+<UpgradeModal open={upgradeOpen} onClose={() => upgradeOpen = false} />
