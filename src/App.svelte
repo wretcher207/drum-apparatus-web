@@ -1,5 +1,6 @@
 <script lang="ts">
   import Header from './components/Header.svelte'
+  import TransportBar from './components/TransportBar.svelte'
   import GrooveLibrary from './components/GrooveLibrary.svelte'
   import GridEditor from './components/GridEditor.svelte'
   import Configurator from './components/Configurator.svelte'
@@ -9,6 +10,7 @@
 
 <div class="dp-grain min-h-screen bg-[var(--color-dp-base)] text-[var(--color-dp-text)] flex flex-col" style="background: radial-gradient(ellipse at 20% 0%, rgba(255,107,0,0.04) 0%, transparent 50%), radial-gradient(ellipse at 80% 100%, rgba(90,65,54,0.06) 0%, transparent 50%), var(--color-dp-base);">
   <Header />
+  <TransportBar />
   <main class="flex-1 flex flex-col lg:flex-row gap-4 p-4 overflow-hidden">
     <div class="flex-[3] flex flex-col gap-4 min-w-0 overflow-y-auto">
       <div class="bg-[var(--color-dp-elevated)] p-4">

@@ -2,14 +2,14 @@ import type { SessionItem } from '../types'
 import { generatePattern } from './generator'
 import { encodeMidiFile } from './midi-encoder'
 
-export { generatePattern } from './generator'
+export { generatePattern, resolveEvents } from './generator'
 export { encodeMidiFile } from './midi-encoder'
 export { parseNotation, stepsToNotation } from './pattern-parser'
 
 export function exportSingle(item: SessionItem): Blob {
   const notes = generatePattern(item.config)
   const bytes = encodeMidiFile(notes, item.config.bpm)
-  return new Blob([bytes], { type: 'audio/midi' })
+  return new Blob([bytes as BlobPart], { type: 'audio/midi' })
 }
 
 export async function exportSession(items: SessionItem[]): Promise<Blob> {
@@ -25,5 +25,5 @@ export async function exportSession(items: SessionItem[]): Promise<Blob> {
   })
 
   const zipped = zipSync(files)
-  return new Blob([zipped], { type: 'application/zip' })
+  return new Blob([zipped as BlobPart], { type: 'application/zip' })
 }

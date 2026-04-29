@@ -1,4 +1,4 @@
-import type { StepEvent, KitPiece } from '../../types'
+import type { StepEvent, KitPiece } from '../types'
 
 export function parseNotation(kick: string, snare: string): StepEvent[] {
   const events: StepEvent[] = []

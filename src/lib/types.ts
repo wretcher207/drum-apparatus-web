@@ -26,6 +26,13 @@ export interface NoteEvent {
   duration: number
 }
 
+export interface ResolvedEvent {
+  piece: KitPiece
+  velocity: number
+  startBeat: number
+  duration: number
+}
+
 export interface Groove {
   name: string
   category: string
