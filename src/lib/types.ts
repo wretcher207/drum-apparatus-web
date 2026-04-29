@@ -33,12 +33,15 @@ export interface ResolvedEvent {
   duration: number
 }
 
+export type SubdivisionClass = 'straight-8' | 'straight-16' | 'swung-8' | 'triplet'
+
 export interface Groove {
   name: string
   category: string
   steps: StepEvent[]
   kickNotation?: string
   snareNotation?: string
+  subdivisionClass?: SubdivisionClass
 }
 
 export type MidiMap = Record<KitPiece, number>

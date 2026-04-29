@@ -17,6 +17,7 @@ function buildPresets(): LibraryState['presets'] {
       steps: parseNotation(g.kick, g.snare),
       kickNotation: g.kick,
       snareNotation: g.snare,
+      subdivisionClass: g.subdivisionClass,
     })),
   }))
 }
