@@ -3,21 +3,20 @@
   import { GROOVE_LIBRARY } from '../lib/constants/grooves'
   import { getAnchors } from '../lib/orb/interpolate'
   import { loadOrbBlend } from '../lib/stores/configurator'
-  import type { OrbCoord, AnchorPreset, AnchorResult } from '../lib/orb/interpolate'
-
-  const SNAP_RADIUS = 0.08
+  import type { OrbCoord, AnchorPreset, BlendResult } from '../lib/orb/interpolate'
 
   let svgEl: SVGSVGElement | null = $state(null)
   let orbPos: OrbCoord = $state({ x: 0.42, y: 0.48 })
   let dragging = $state(false)
   let activeAnchor = $state<AnchorPreset | null>(null)
   let hoveredAnchor = $state<AnchorPreset | null>(null)
-  let lastResult = $state<AnchorResult | null>(null)
+  let lastResult = $state<BlendResult | null>(null)
 
   const anchors = getAnchors(GROOVE_LIBRARY)
 
-  // Throttle drag updates to ~30Hz
-  let throttleTimer: ReturnType<typeof setTimeout> | null = null
+  // rAF-coalesced drag updates: at most one apply per animation frame (~60Hz)
+  let pendingFrame = 0
+  let pendingCoord: OrbCoord | null = null
 
   function svgCoordFromEvent(e: MouseEvent | TouchEvent): OrbCoord | null {
     if (!svgEl) return null
@@ -37,23 +36,23 @@
     return { x, y }
   }
 
-  function snapToAnchor(coord: OrbCoord): OrbCoord {
-    for (const a of anchors) {
-      const dx = coord.x - a.orbCoord.x
-      const dy = coord.y - a.orbCoord.y
-      if (Math.sqrt(dx * dx + dy * dy) <= SNAP_RADIUS) {
-        return { x: a.orbCoord.x, y: a.orbCoord.y }
-      }
-    }
-    return coord
+  function applyOrbPosition(coord: OrbCoord) {
+    orbPos = coord
+    const result = loadOrbBlend(coord)
+    lastResult = result
+    activeAnchor = null
   }
 
-  function applyOrbPosition(raw: OrbCoord) {
-    const snapped = snapToAnchor(raw)
-    orbPos = snapped
-    const result = loadOrbBlend(snapped)
-    lastResult = result
-    activeAnchor = result.snapped ? result.anchorA : null
+  function scheduleApply(coord: OrbCoord) {
+    pendingCoord = coord
+    if (pendingFrame) return
+    pendingFrame = requestAnimationFrame(() => {
+      pendingFrame = 0
+      if (pendingCoord) {
+        applyOrbPosition(pendingCoord)
+        pendingCoord = null
+      }
+    })
   }
 
   function onPointerDown(e: MouseEvent | TouchEvent) {
@@ -66,10 +65,8 @@
   function onPointerMove(e: MouseEvent | TouchEvent) {
     if (!dragging) return
     e.preventDefault()
-    if (throttleTimer) return
-    throttleTimer = setTimeout(() => { throttleTimer = null }, 33)
     const coord = svgCoordFromEvent(e)
-    if (coord) applyOrbPosition(coord)
+    if (coord) scheduleApply(coord)
   }
 
   function onPointerUp() {
@@ -97,16 +94,18 @@
   })
 
   onDestroy(() => {
-    if (throttleTimer) clearTimeout(throttleTimer)
+    if (pendingFrame) cancelAnimationFrame(pendingFrame)
   })
 
-  // Label for blend status
+  // Label for blend status — show top 2 anchors with significant weight
   const statusLabel = $derived.by(() => {
-    if (!lastResult) return 'Drag the orb to morph the groove'
-    if (lastResult.snapped || !lastResult.anchorB) return lastResult.anchorA.name
-    const pctA = Math.round(lastResult.w1 * 100)
-    const pctB = 100 - pctA
-    return `${pctA}% ${lastResult.anchorA.name} / ${pctB}% ${lastResult.anchorB.name}`
+    if (!lastResult || lastResult.weights.length === 0) return 'Drag the orb to morph the groove'
+    const w = lastResult.weights
+    const top = w[0]
+    if (w.length === 1 || w[1].weight < 0.1) return top.anchor.name
+    const pctA = Math.round(top.weight * 100)
+    const pctB = Math.round(w[1].weight * 100)
+    return `${pctA}% ${top.anchor.name} · ${pctB}% ${w[1].anchor.name}`
   })
 </script>
 
@@ -163,12 +162,6 @@
           onclick={() => onAnchorClick(anchor)}
           role="none"
         >
-          <!-- Snap zone ring (subtle) -->
-          <circle
-            cx={ax} cy={ay}
-            r={SNAP_RADIUS * 100}
-            class="snap-ring"
-          />
           <!-- Dot -->
           <circle
             cx={ax} cy={ay}
@@ -310,13 +303,6 @@
     font-weight: 700;
     letter-spacing: 0.06em;
     pointer-events: none;
-  }
-
-  .snap-ring {
-    fill: none;
-    stroke: rgba(0, 162, 253, 0.06);
-    stroke-width: 0.5;
-    stroke-dasharray: 1 1;
   }
 
   .anchor-group {
