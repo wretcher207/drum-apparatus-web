@@ -1,180 +1,167 @@
 # Dead Pixel Drum Apparatus — Session Handoff
 
-## What This Is
+**Repo:** https://github.com/wretcher207/drum-apparatus-web
+**Working dir:** `C:\Users\drjr1\drum-apparatus-web`
+**Live site:** https://dead-pixel-drum-apparatus.netlify.app
+**Authoritative product plan:** `C:\Users\drjr1\.claude\plans\1-could-we-restructure-goofy-wombat.md`
 
-A standalone web app that ports the Dead Pixel Drum Apparatus REAPER Lua script (v1.1.0) to the browser. Metal producers configure drum patterns and download .mid files. Dead Pixel Design branded product.
+## What this is
 
-**Source script:** `dead-pixel-drum-apparatus.lua` (project root)
+A Svelte 5 + Vite web app porting the Dead Pixel Drum Apparatus REAPER Lua script to the browser. Target audience: metal producers who aren't strong drum programmers. The product sits between EZdrummer (instant gratification, shallow) and Superior Drummer (deep, daunting). Three-phase redesign in progress to turn the original mechanical preset-list into a tactile instrument.
 
-## Current State (2026-04-12, Session 2)
+## Current state (2026-04-29)
 
-**Status: Design system applied. Functional. Deployed. Needs visual polish pass.**
+| Phase | What | Branch | Commit | Status |
+|---|---|---|---|---|
+| 1 | Live audio preview — Tone.js synth fallback, TransportBar, dynamic import | `feat/audio-preview` | `c247ec6` | Shipped, user confirmed it works |
+| 2a | Orb pad skeleton — Weight×Intensity SVG pad, 13 anchor presets, 2-anchor probabilistic blend | `feat/orb-pad` | `bbe432f` | Shipped |
+| 2b | Math overhaul — 4-anchor smooth blending, continuous velocity, soft class penalty, no snap | `feat/orb-pad` | `f8e1777` | Shipped |
+| 3 | Visual overlay (canvas/WebGL flowing field), then layout promotion + sample kit | not started | — | Pending |
 
-- Branch: `feat/drum-apparatus-web` (uncommitted styling changes on top of 13 commits)
-- 56 tests passing across 7 test files
-- Production build: 84KB JS (28KB gzipped), zero errors/warnings
-- **Live:** https://dead-pixel-drum-apparatus.netlify.app
-- **Admin:** https://app.netlify.com/projects/dead-pixel-drum-apparatus
-- Dev server: `npm run dev` → http://localhost:5173/
+User signed off on Phase 2 with: *"It goes smooth between gears but you can feel that it doesn't freely move"* — that was about Phase 2a; the math overhaul (2b) addressed it. Now it feels right but still *looks* like a chart. Next chat should focus on the **visual overlay** to make it look as fluid as it feels, before any layout/sample-kit work.
+
+Two commits on `feat/orb-pad` are pushed but **not yet PR'd** — user's call when to open the PR.
 
 ## Stack
 
-- **Svelte 5** (runes syntax) + **Vite** — chosen over Next.js because this is a pure client-side tool with no server/routing needs
-- **Tailwind CSS** (v4 with Vite plugin, no separate config file)
-- **Vitest** for testing
-- **fflate** for client-side zip generation
+- **Svelte 5** (runes — `$state`, `$derived`, `$derived.by`, `$effect`) + **Vite 8**
+- **Tailwind v4** (Vite plugin, no separate config)
+- **Tone.js v15** for audio (lazy-loaded — ~80KB gzip excluded from initial bundle)
+- **Vitest** (71 tests, all passing) + **svelte-check** (0 errors)
+- **fflate** for client-side zip
 - **TypeScript** throughout
 - Deploys as static `dist/` to **Netlify**
 
 ## Architecture
 
-Three domain-separated Svelte stores + one pure MIDI engine module:
-
 ```
 UI Layer (Svelte components)
-  ├── Library Store     → 43 preset grooves + custom patterns (localStorage)
-  ├── Configurator Store → active settings (pattern, map, time sig, dynamics, fill)
-  └── Session Store     → queue of configured patterns for batch export
-        │
-        ▼
-  MIDI Engine (pure JS, zero framework dependency)
-  ├── pattern-parser.ts   → notation ↔ StepEvent[] conversion
-  ├── velocity-engine.ts  → humanize, mode scaling, left foot strength
-  ├── timing-engine.ts    → push/pull, per-step drift, caching
-  ├── fill-generator.ts   → configurable tom fills with direction + crash
-  ├── midi-encoder.ts     → Standard MIDI File Type 0 binary encoder
-  ├── generator.ts        → orchestrates all modules per ConfiguratorState
-  └── index.ts            → public API: generatePattern(), exportSingle(), exportSession()
+  ├── OrbPad ──┐
+  ├── TransportBar ──┐
+  ├── GrooveLibrary, GridEditor, Configurator, SessionQueue, ExportBar
+  │             │     │
+  │   Library Store   │
+  │   Configurator Store ◀── loadOrbBlend(coord) writes pattern + bpm
+  │   Session Store   │
+  │             │     │
+  └─────────────┴─────┴───────────────────────────┐
+                                                  ▼
+       Audio Engine (lazy)              MIDI Engine (pure)
+       ├── transport.ts                 ├── pattern-parser.ts
+       ├── scheduler.ts                 ├── velocity-engine.ts
+       ├── sampler.ts (synth fallback)  ├── timing-engine.ts
+       └── consumes resolveEvents()     ├── fill-generator.ts
+                                        ├── midi-encoder.ts
+                                        ├── generator.ts ── resolveEvents()
+                                        └── index.ts (public API)
+
+       Orb Interpolation
+       ├── getAnchors(library)   → 13 anchor PresetGrooves
+       ├── computeBlend(coord)   → top-K weights, inverse-distance²
+       ├── blendPatterns(weights) → continuous-velocity Groove
+       └── blendBpm(weights)     → linear lerp BPM
 ```
 
-## Design System: Dead Pixel Industrial
+The audio scheduler re-runs `resolveEvents(state)` at each loop boundary so humanize / fill direction / power-hand variance reroll naturally — the "live drummer" feel. Orb dragging only updates `pattern` and `bpm` in the configurator store; the audio engine subscribes and reschedules.
 
-Generated by Google Stitch. The full design system spec is stored in the Stitch project (ID: `16042160703049039640`) and implemented in `src/app.css`.
+## Anchor placement (13 anchors)
 
-### Key Tokens
+X = Weight (airy backbeat → ride-led → blast). Y = Intensity in *data coords* (0 = laid-back, 1 = aggressive). Visually, high-y renders at the top of the pad due to a Y-flip in OrbPad's SVG rendering.
 
-| Token | Value | Use |
-|-------|-------|-----|
-| Base | `#131314` | Main chassis background |
-| Sunken | `#0E0E0F` | Grid cells, input fields, fader tracks |
-| Surface | `#201F20` | Header, session items, tonal separation |
-| Elevated | `#2A2A2B` | Panels, floating modules |
-| Floating | `#353436` | Focus states, tooltips |
-| Primary (Safety Orange) | `#FF6B00` | High-impact actions, active grid cells |
-| Primary Light | `#FFB693` | Focused labels, slider indicators |
-| Secondary (Surgical Blue) | `#00A2FD` | Active segmented toggles, utility states |
-| Text | `#E5E2E3` | Body text (never pure white) |
-| Text Muted | `#A98A7D` | Labels, section headers |
-| Text Dim | `#5A4136` | Hints, inactive elements |
-| Error | `#FFB4AB` | Delete/clear actions |
+| Anchor | x | y | Class | BPM |
+|---|---|---|---|---|
+| Funeral Crawl | 0.07 | 0.07 | straight-8 | 70 |
+| Standard Half-Time | 0.15 | 0.18 | straight-8 | 100 |
+| Basic Rock Beat | 0.38 | 0.12 | straight-8 | 120 |
+| Metalcore Verse | 0.48 | 0.22 | straight-16 | 160 |
+| D-Beat (Hardcore) | 0.78 | 0.18 | straight-8 | 180 |
+| Half-Time Crushing | 0.20 | 0.45 | straight-8 | 130 |
+| Half-Time Breakdown | 0.15 | 0.50 | straight-8 | 130 |
+| Foundational 4/4 | 0.42 | 0.48 | straight-16 | 145 |
+| Displaced Kick Grid | 0.55 | 0.52 | straight-16 | 155 |
+| Tech Death Pulse | 0.78 | 0.58 | straight-16 | 190 |
+| Meshuggah Cycle | 0.50 | 0.80 | straight-16 | 165 |
+| Standard 16th Stream | 0.55 | 0.88 | straight-16 | 200 |
+| Hammer Blast | 0.88 | 0.90 | straight-16 | 220 |
 
-### Design Rules
-- **0px border-radius** everywhere — hard edges, no rounded corners
-- **No 1px borders** for sectioning — tonal carving only (background color shifts)
-- **Ghost border** fallback: `rgba(90, 65, 54, 0.15)` only when accessibility requires
-- **Typography:** Space Grotesk (headings, tight tracking), Inter (body/labels)
-- **Animate only** `transform` and `opacity`, spring easing: `cubic-bezier(0.175, 0.885, 0.32, 1.275)`
-- **SVG grain texture** at 3% opacity via `.dp-grain::before` pseudo-element
-- **Sliders:** Hardware-style with sunken track, brushed-metal thumb, indicator line
-- **Buttons:** Active press = `translate-y-px` for tactile depress feel
+## Resuming the dev loop
 
-## What Works
+```powershell
+# Tests (71/71 expected)
+& "C:\Program Files\nodejs\node.exe" ".\node_modules\vitest\vitest.mjs" run
 
-- [x] 43 preset grooves across 12 genre categories with collapsible UI + search
-- [x] 28-row step sequencer grid editor (click toggle, shift-click velocity cycle)
-- [x] Two-way text notation (K/k/S/s/g/f notation synced with grid)
-- [x] Grid ↔ notation sync fix — grid edits clear stale notation strings
-- [x] 4 MIDI map presets with full 28-note editor
-- [x] All configurator controls (time sig, BPM, loop length, power hand, dynamics, fill)
-- [x] Session queue (add, reorder, rename, delete, load back into configurator)
-- [x] Export single .mid per session item (download button on hover)
-- [x] Export full session as .zip with ordered filenames
-- [x] "Save as Custom" button — saves current grid state to custom groove library
-- [x] Velocity engine (mode scaling, humanize, left foot strength)
-- [x] Timing engine (push/pull, per-step drift, caching, -0 bug fixed)
-- [x] Fill generator (configurable toms, direction, length, crash)
-- [x] MIDI encoder (SMF Type 0, tempo meta-event, channel 10, 480 tpqn)
-- [x] Dead Pixel Industrial design system applied to all 11 components
-- [x] Deployed to Netlify
+# Type check (0 errors expected)
+& "C:\Program Files\nodejs\node.exe" ".\node_modules\svelte-check\bin\svelte-check" --tsconfig tsconfig.json
 
-## What Needs Work — Visual Polish
+# Production build
+& "C:\Program Files\nodejs\node.exe" ".\node_modules\vite\bin\vite.js" build .
 
-The design system is applied but needs a refinement pass. Review the live site for context.
+# Dev server — use the preview tool, not Bash
+# preview_start name=vite-dev    (config in C:\Users\drjr1\.claude\launch.json)
+```
 
-### Priority Refinements
+**Windows quirk:** spawned processes don't inherit the refreshed PATH after Node was installed via winget. Always invoke `node.exe` by its absolute path `C:\Program Files\nodejs\node.exe`. The `npm` / `npx` shims fail when called from MCP-spawned processes.
 
-1. **Two-column layout too cramped** — left column (grid especially) needs more breathing room. Consider adjusting flex ratios or adding more padding.
+## What the next chat should pick up
 
-2. **Groove library categories tight** — vertical spacing between category headers and groove items needs loosening.
+**Goal:** make the orb pad *look* as fluid as it feels. The math is settled; the skeleton renders correctly with axis labels and anchor dots — but it still looks like a chart, not an instrument. The user wants something Mysteria Voices-style: abstract, atmospheric, tactile.
 
-3. **Header lacks separation** — blends into the panels below. Needs a subtle downward shadow or the layered radial gradient background to create depth distinction.
+**Recommended approach (presented to user, awaiting next-chat confirmation):**
+- **Canvas (or WebGL fragment shader) overlay** that renders the actual influence field as a glow gradient. Each anchor becomes a luminous pool whose intensity falls off with distance. Pools "leak" into each other where their fields overlap. The orb is a soft luminous point with optional motion-trail residue. Subtle BPM-tied breathing pulse over the whole field. Hide axis labels / zone hints / grid lines until hover.
+- Half-day of work. Don't touch the math, configurator store, or audio engine — purely additive on top.
 
-4. **Export footer too subtle** — should feel like a prominent sticky action bar. Needs more visual weight — stronger background, maybe a top shadow like the header should have a bottom one.
+**Lower-effort alternative** if WebGL is overkill: keep SVG, add a per-frame radial-gradient under the orb plus a fading position-trail. Feels less atmospheric but ships in an hour.
 
-5. **Grid cell sizing** — cells at w-6 h-6 may be too small for comfortable clicking on wider screens. Consider making them slightly larger or responsive.
+**After the visual lands:** Phase 3 — promote orb to hero layout, demote grid/configurator/legacy library to an Advanced drawer, swap synth fallback for real metal drum samples (CC0 kit, ~300-500KB compressed in `public/samples/`).
 
-6. **Responsive stacking** — columns stack on narrow via `lg:flex-row` but hasn't been tested on actual mobile widths. Grid needs horizontal scroll verification.
+## Notes / gotchas
 
-7. **Radial gradient background** — App.svelte has layered radial gradients but they may be too subtle or competing with the grain texture. Verify they're visible.
+- **Snap is gone on purpose.** User explicitly preferred fluid over snappy. Don't reintroduce a snap radius. Anchors still reachable by clicking a dot directly (the OrbPad component handles this via `onAnchorClick`).
+- **K=4 in `computeBlend`** is tuned. Lower (K=2) reintroduces gear-shift discontinuities; higher (K=6+) over-smears.
+- **Velocity floor of 12** is deliberate — below this, humanize variance starts making steps flicker in/out audibly. Don't drop it lower.
+- **Cross-class penalty 0.5×** is soft on purpose. The hard same-class filter from Phase 2a felt like hitting a wall when crossing zones; the soft penalty bends rather than blocks.
+- **`$derived(() => fn)` vs `$derived.by(() => fn)` matters in Svelte 5.** The plain form treats the arrow function as the value; `.by(...)` unwraps it. The OrbPad `statusLabel` uses `.by(...)` and the template uses `{statusLabel}` (no parens). If you see status text not updating, this is the first thing to check.
+- **OrbPad Y is flipped in rendering, not in data.** Anchor `orbCoord.y=0.07` (Funeral Crawl) renders at SVG y=93 (near visual bottom) via `(1 - y) * 100`. Mouse coords are flipped in `svgCoordFromEvent`. If you change the SVG, keep the flip consistent in both directions.
+- **Tests use `>= 12` for anchor count, not exactly 12** — there are currently 13. Plan called for "starting at 12, may expand to 15."
+- **Audio engine re-resolves every loop iteration** — do not cache `ResolvedEvent[]` across loops. The reroll is intentional (live-drummer humanize variance).
+- **`generatePattern` is now a thin wrapper** over `resolveEvents` + the active midiMap. Don't reimplement velocity/timing/fill logic anywhere else.
+- **Default model in this directory is Opus 4.7 (1M context)** — large context budget. Use the Plan agent for design questions before implementing if scope is unclear.
 
-### Lower Priority
-
-8. **Custom patterns only cover kick/snare** — text notation only handles kick and snare characters. Grid handles all 28 pieces but `stepsToNotation()` / `parseNotation()` only round-trip kick/snare.
-
-9. **Micro-copy refinement** — design system spec suggests technical language: "INITIALIZE" instead of "Clear", "ENGAGE" instead of "Start". Optional brand-voice pass.
-
-## Key Files
+## Reference: full file map
 
 | File | Purpose |
 |------|---------|
-| `src/app.css` | Design system tokens, global styles, slider/checkbox/scrollbar styling |
-| `src/App.svelte` | Root layout — two-column with grain overlay and radial gradients |
+| `src/app.css` | Dead Pixel Industrial design tokens, global styles |
+| `src/App.svelte` | Root layout — orb above library/grid (left), configurator+session (right) |
+| `src/components/OrbPad.svelte` | Weight×Intensity orb pad (Phase 2) |
+| `src/components/TransportBar.svelte` | Play/stop, lazy-loads audio engine on first play (Phase 1) |
 | `src/components/Header.svelte` | Brand header |
-| `src/components/GrooveLibrary.svelte` | Library panel with search and categories |
-| `src/components/GridEditor.svelte` | Step sequencer wrapper with Save as Custom |
-| `src/components/GridCell.svelte` | Individual grid cell with velocity-scaled opacity |
-| `src/components/GridRow.svelte` | Row of cells for one kit piece |
+| `src/components/GrooveLibrary.svelte` | 43 preset grooves, search + categories |
+| `src/components/GridEditor.svelte` + `GridCell.svelte` + `GridRow.svelte` | 28-row step sequencer |
 | `src/components/TextNotation.svelte` | Kick/snare text notation inputs |
 | `src/components/Configurator.svelte` | All parameter controls |
-| `src/components/MidiMapEditor.svelte` | MIDI note assignment editor |
-| `src/components/SessionQueue.svelte` | Session list with Add to Session button |
-| `src/components/SessionItem.svelte` | Individual session item with download/rename/delete |
-| `src/components/ExportBar.svelte` | Export All footer bar |
-| `src/lib/types.ts` | All shared TypeScript types |
-| `src/lib/constants/` | Grooves (43), MIDI maps (4), time sigs, subdivisions |
-| `src/lib/midi-engine/` | Pure JS engine — fully tested |
-| `src/lib/stores/` | Library, Configurator, Session stores |
-| `index.html` | Loads Space Grotesk + Inter from Google Fonts |
-| `netlify.toml` | Netlify build config |
-
-## Stitch Project
-
-- **Project ID:** `16042160703049039640`
-- **Design System:** "Dead Pixel Industrial" — full spec embedded in project
-- **Screen generation:** Failed repeatedly via MCP (timeout). The design system was generated successfully and contains a detailed markdown spec with colors, typography, components, interaction patterns, and do's/don'ts. Screen images were never generated.
-- **If retrying screens:** Use shorter prompts (one panel per screen) and `GEMINI_3_FLASH` model. Or paste the prompt directly into the Stitch web UI to bypass MCP timeouts.
-
-## Test Commands
-
-```bash
-npm test              # run all 56 tests
-npm run dev           # dev server at localhost:5173
-npm run build         # production build to dist/
-npx tsc --noEmit      # type check
-npx netlify deploy --prod --dir=dist  # deploy to Netlify
-```
-
-## Reference Documents
-
-These live in the old `dead-pixel-design` monorepo (`C:/Users/david/dead-pixel-design/`), not in this standalone repo:
-
-- **Design Spec:** `docs/superpowers/specs/2026-04-12-drum-apparatus-web-design.md`
-- **Implementation Plan:** `docs/superpowers/plans/2026-04-12-drum-apparatus-web.md`
-- **Original Lua Script:** `dead-pixel-drum-apparatus.lua` (monorepo root)
-- **Stitch Prompt:** Bottom of the design spec file (lines 401-455)
+| `src/components/MidiMapEditor.svelte` | MIDI note assignment |
+| `src/components/SessionQueue.svelte` + `SessionItem.svelte` | Session queue |
+| `src/components/ExportBar.svelte` | Footer export-all bar |
+| `src/lib/types.ts` | Shared types — KitPiece, StepEvent, Groove, ConfiguratorState, SubdivisionClass, ResolvedEvent |
+| `src/lib/constants/grooves.ts` | 43 preset grooves; 13 with `orbCoord`/`subdivisionClass`/`bpm` are anchors |
+| `src/lib/constants/midi-maps.ts` | 4 MIDI map presets |
+| `src/lib/constants/time-signatures.ts` | Time sig presets |
+| `src/lib/midi-engine/generator.ts` | `resolveEvents()` is the shared backbone for audio + MIDI |
+| `src/lib/midi-engine/{velocity,timing,fill}-*.ts` | Pure modules |
+| `src/lib/midi-engine/midi-encoder.ts` | SMF Type 0 binary encoder |
+| `src/lib/audio-engine/transport.ts` | Tone.Transport store, `play()`/`stop()`/`teardown()` |
+| `src/lib/audio-engine/scheduler.ts` | `scheduleLoop(state)` — re-resolves per loop iteration |
+| `src/lib/audio-engine/sampler.ts` | Lazy synth voices via Tone.MembraneSynth/NoiseSynth/MetalSynth |
+| `src/lib/orb/interpolate.ts` | `computeBlend()`, `blendPatterns()`, `blendBpm()` |
+| `src/lib/stores/library.ts` | Preset + custom grooves, localStorage |
+| `src/lib/stores/configurator.ts` | Active state + `loadGroove()` + `loadOrbBlend()` |
+| `src/lib/stores/session.ts` | Session queue |
+| `tests/*.test.ts` | 71 tests across 8 files |
 
 ## History
 
-On 2026-04-16 this project was split out of the `dead-pixel-design` monorepo into its own standalone repo via `git filter-repo --subdirectory-filter drum-apparatus-web`. SHAs are rewritten. For the original monorepo history, see `feat/drum-apparatus-web` in `github.com/wretcher207/dead-pixel-workspace`.
-
-Run `git log --oneline` here to see the current commit history.
+- 2026-04-12: Design system applied (Dead Pixel Industrial), 56 tests, deployed to Netlify
+- 2026-04-16: Project split out of monorepo via `git filter-repo --subdirectory-filter drum-apparatus-web` — SHAs are rewritten from the original
+- 2026-04-29 morning: Phase 1 (audio preview) shipped on `feat/audio-preview`
+- 2026-04-29 afternoon: Phase 2a (orb pad skeleton) → Phase 2b (math overhaul) shipped on `feat/orb-pad`
