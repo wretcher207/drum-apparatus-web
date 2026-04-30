@@ -3,220 +3,194 @@
   import { TIME_SIGNATURES, SUBDIVISIONS } from '../lib/constants/time-signatures'
   import { POWER_HAND_OPTIONS } from '../lib/constants/power-hand'
   import MidiMapEditor from './MidiMapEditor.svelte'
+  import Knob from './hw/Knob.svelte'
+  import SegSelector from './hw/SegSelector.svelte'
+  import HwSelect from './hw/HwSelect.svelte'
+  import LED from './chassis/LED.svelte'
+  import CrtChip from './chassis/CrtChip.svelte'
   import type { VelocityMode, KitPiece } from '../lib/types'
 
-  const LOOP_LENGTHS = [1, 2, 4, 8]
   const TOM_OPTIONS: KitPiece[] = ['TOM_1', 'TOM_2', 'TOM_3', 'TOM_4']
-  const CRASH_OPTIONS: (KitPiece | 'NONE')[] = ['CRASH_L', 'CRASH_R', 'BIG_CRASH', 'CHINA_R', 'NONE']
-  const FILL_LENGTHS = [2, 4, 8] as const
-  const DIRECTIONS = ['descending', 'ascending', 'alternating'] as const
+
+  const tsShort = $derived($configuratorStore.timeSignature.name.split(' ')[0])
 </script>
 
-<div class="flex flex-col gap-6">
-  <!-- MIDI Map -->
-  <section>
-    <h3 class="text-xs font-bold font-['Space_Grotesk'] text-[var(--color-dp-text-muted)] uppercase tracking-[-0.02em] mb-2">MIDI Map</h3>
-    <MidiMapEditor />
-  </section>
-
-  <!-- Time & Length -->
-  <section>
-    <h3 class="text-xs font-bold font-['Space_Grotesk'] text-[var(--color-dp-text-muted)] uppercase tracking-[-0.02em] mb-2">Time & Length</h3>
-    <div class="flex flex-col gap-2">
-      <select
+<!-- Time & Length -->
+<div class="sub-panel">
+  <div class="sub-title">
+    Time &amp; Length
+    <CrtChip cap="SIG" value={tsShort} />
+  </div>
+  <div style="display:flex;gap:18px;align-items:flex-end;justify-content:space-between;flex-wrap:wrap;">
+    <Knob
+      label="BPM"
+      value={$configuratorStore.bpm}
+      min={60}
+      max={300}
+      step={1}
+      size="lg"
+      onChange={(v) => configuratorStore.update(s => ({ ...s, bpm: v }))}
+    />
+    <div class="vstack" style="flex:1;min-width:240px;gap:10px;">
+      <SegSelector
+        label="LOOP LENGTH"
+        value={$configuratorStore.loopLength}
+        options={[1,2,4,8].map(n => ({ value: n, label: `${n} BAR` }))}
+        onChange={(v) => configuratorStore.update(s => ({ ...s, loopLength: v }))}
+      />
+      <SegSelector
+        label="SIGNATURE"
         value={$configuratorStore.timeSignature.name}
-        onchange={(e) => {
-          const ts = TIME_SIGNATURES.find(t => t.name === (e.target as HTMLSelectElement).value)
+        options={TIME_SIGNATURES.map(t => ({ value: t.name, label: t.name.split(' ')[0] }))}
+        onChange={(v) => {
+          const ts = TIME_SIGNATURES.find(t => t.name === v)
           if (ts) configuratorStore.update(s => ({ ...s, timeSignature: ts }))
         }}
-        class="bg-[var(--color-dp-sunken)] text-[var(--color-dp-text)] text-sm px-2 py-1.5 focus:bg-[var(--color-dp-floating)] focus:outline-none"
-      >
-        {#each TIME_SIGNATURES as ts}
-          <option value={ts.name}>{ts.name}</option>
-        {/each}
-      </select>
-
-      <label class="flex items-center justify-between text-sm text-[var(--color-dp-text-muted)]">
-        BPM
-        <input
-          type="number"
-          min="60"
-          max="300"
-          value={$configuratorStore.bpm}
-          oninput={(e) => configuratorStore.update(s => ({ ...s, bpm: parseInt((e.target as HTMLInputElement).value) || 120 }))}
-          class="w-20 bg-[var(--color-dp-sunken)] text-[var(--color-dp-text)] text-sm text-center px-2 py-1 focus:bg-[var(--color-dp-floating)] focus:outline-none"
-        />
-      </label>
-
-      <div class="flex gap-1">
-        {#each LOOP_LENGTHS as len}
-          <button
-            onclick={() => configuratorStore.update(s => ({ ...s, loopLength: len }))}
-            class="flex-1 text-sm py-1 transition-colors active:translate-y-px {$configuratorStore.loopLength === len ? 'bg-[var(--color-dp-secondary)] text-[var(--color-dp-base)] shadow-[0_0_8px_rgba(0,162,253,0.2)]' : 'bg-[var(--color-dp-sunken)] text-[var(--color-dp-text-dim)] hover:bg-[var(--color-dp-surface)]'}"
-          >
-            {len} bar{len > 1 ? 's' : ''}
-          </button>
-        {/each}
-      </div>
+      />
     </div>
-  </section>
+  </div>
+</div>
 
-  <!-- Power Hand -->
-  <section>
-    <h3 class="text-xs font-bold font-['Space_Grotesk'] text-[var(--color-dp-text-muted)] uppercase tracking-[-0.02em] mb-2">Power Hand</h3>
-    <div class="flex flex-col gap-2">
-      <select
+<!-- Power Hand + Dynamics -->
+<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+  <div class="sub-panel" style="margin-bottom:0;">
+    <div class="sub-title">Power Hand</div>
+    <div class="vstack" style="gap:6px;margin-bottom:10px;">
+      <HwSelect
         value={$configuratorStore.powerHand.instrument}
-        onchange={(e) => configuratorStore.update(s => ({ ...s, powerHand: { ...s.powerHand, instrument: (e.target as HTMLSelectElement).value as KitPiece } }))}
-        class="bg-[var(--color-dp-sunken)] text-[var(--color-dp-text)] text-sm px-2 py-1.5 focus:bg-[var(--color-dp-floating)] focus:outline-none"
-      >
-        {#each POWER_HAND_OPTIONS as opt}
-          <option value={opt.piece}>{opt.name}</option>
-        {/each}
-      </select>
-
-      <select
+        options={POWER_HAND_OPTIONS.map(o => ({ value: o.piece, label: o.name }))}
+        onChange={(v) => configuratorStore.update(s => ({ ...s, powerHand: { ...s.powerHand, instrument: v as KitPiece } }))}
+      />
+      <HwSelect
         value={$configuratorStore.powerHand.subdivision}
-        onchange={(e) => configuratorStore.update(s => ({ ...s, powerHand: { ...s.powerHand, subdivision: (e.target as HTMLSelectElement).value } }))}
-        class="bg-[var(--color-dp-sunken)] text-[var(--color-dp-text)] text-sm px-2 py-1.5 focus:bg-[var(--color-dp-floating)] focus:outline-none"
-      >
-        {#each SUBDIVISIONS as sub}
-          <option value={sub.name}>{sub.name}</option>
-        {/each}
-      </select>
-
-      <label class="flex items-center justify-between text-sm text-[var(--color-dp-text-muted)]">
-        Velocity: {$configuratorStore.powerHand.velocity}
-        <input type="range" min="40" max="127"
-          value={$configuratorStore.powerHand.velocity}
-          oninput={(e) => configuratorStore.update(s => ({ ...s, powerHand: { ...s.powerHand, velocity: parseInt((e.target as HTMLInputElement).value) } }))}
-          class="w-32" />
-      </label>
-
-      <label class="flex items-center justify-between text-sm text-[var(--color-dp-text-muted)]">
-        Variance: {$configuratorStore.powerHand.varianceAmount}%
-        <input type="range" min="0" max="100"
-          value={$configuratorStore.powerHand.varianceAmount}
-          oninput={(e) => configuratorStore.update(s => ({ ...s, powerHand: { ...s.powerHand, varianceAmount: parseInt((e.target as HTMLInputElement).value) } }))}
-          class="w-32" />
-      </label>
+        options={SUBDIVISIONS.map(sub => ({ value: sub.name, label: sub.name }))}
+        onChange={(v) => configuratorStore.update(s => ({ ...s, powerHand: { ...s.powerHand, subdivision: v } }))}
+      />
     </div>
-  </section>
+    <div style="display:flex;gap:14px;justify-content:space-around;">
+      <Knob
+        label="Velocity"
+        value={$configuratorStore.powerHand.velocity}
+        min={40}
+        max={127}
+        size="sm"
+        onChange={(v) => configuratorStore.update(s => ({ ...s, powerHand: { ...s.powerHand, velocity: v } }))}
+      />
+      <Knob
+        label="Variance"
+        unit="%"
+        value={$configuratorStore.powerHand.varianceAmount}
+        min={0}
+        max={100}
+        size="sm"
+        onChange={(v) => configuratorStore.update(s => ({ ...s, powerHand: { ...s.powerHand, varianceAmount: v } }))}
+      />
+    </div>
+  </div>
 
-  <!-- Dynamics -->
-  <section>
-    <h3 class="text-xs font-bold font-['Space_Grotesk'] text-[var(--color-dp-text-muted)] uppercase tracking-[-0.02em] mb-2">Dynamics</h3>
-    <div class="flex flex-col gap-2">
-      <label class="flex items-center justify-between text-sm text-[var(--color-dp-text-muted)]">
-        Humanize: {$configuratorStore.dynamics.humanize}%
-        <input type="range" min="0" max="100"
-          value={$configuratorStore.dynamics.humanize}
-          oninput={(e) => configuratorStore.update(s => ({ ...s, dynamics: { ...s.dynamics, humanize: parseInt((e.target as HTMLInputElement).value) } }))}
-          class="w-32" />
-      </label>
+  <div class="sub-panel" style="margin-bottom:0;">
+    <div class="sub-title">Dynamics</div>
+    <div style="display:flex;gap:14px;justify-content:space-around;">
+      <Knob
+        label="Humanize"
+        unit="%"
+        value={$configuratorStore.dynamics.humanize}
+        min={0}
+        max={100}
+        size="sm"
+        onChange={(v) => configuratorStore.update(s => ({ ...s, dynamics: { ...s.dynamics, humanize: v } }))}
+      />
+      <Knob
+        label="Push/Pull"
+        value={$configuratorStore.dynamics.pushPull}
+        min={-100}
+        max={100}
+        size="sm"
+        onChange={(v) => configuratorStore.update(s => ({ ...s, dynamics: { ...s.dynamics, pushPull: v } }))}
+      />
+      <Knob
+        label="L.Foot"
+        unit="%"
+        value={$configuratorStore.dynamics.leftFootStrength}
+        min={0}
+        max={100}
+        size="sm"
+        onChange={(v) => configuratorStore.update(s => ({ ...s, dynamics: { ...s.dynamics, leftFootStrength: v } }))}
+      />
+    </div>
+    <div style="margin-top:10px;display:flex;justify-content:center;">
+      <SegSelector
+        value={$configuratorStore.dynamics.velocityMode}
+        options={[{value:0,label:'SOFT'},{value:1,label:'NORMAL'},{value:2,label:'HARD'}]}
+        onChange={(v) => configuratorStore.update(s => ({ ...s, dynamics: { ...s.dynamics, velocityMode: v as VelocityMode } }))}
+      />
+    </div>
+  </div>
+</div>
 
-      <label class="flex items-center justify-between text-sm text-[var(--color-dp-text-muted)]">
-        Push/Pull: {$configuratorStore.dynamics.pushPull}
-        <input type="range" min="-100" max="100"
-          value={$configuratorStore.dynamics.pushPull}
-          oninput={(e) => configuratorStore.update(s => ({ ...s, dynamics: { ...s.dynamics, pushPull: parseInt((e.target as HTMLInputElement).value) } }))}
-          class="w-32" />
-      </label>
+<!-- Auto-fill -->
+<div class="sub-panel" style="margin-top:8px;">
+  <div class="sub-title">
+    Auto-Fill
+    <span class="hstack">
+      <LED mode={$configuratorStore.fill.enabled ? 'active' : 'off'} size={8} />
+      <span class="lbl-row">{$configuratorStore.fill.enabled ? 'ARMED · FINAL BAR' : 'BYPASSED'}</span>
+    </span>
+  </div>
+  <div style="display:grid;grid-template-columns:auto 1fr auto;gap:18px;align-items:center;">
+    <Knob
+      label="Fill Vel"
+      value={$configuratorStore.fill.velocity}
+      min={1}
+      max={127}
+      size="sm"
+      onChange={(v) => configuratorStore.update(s => ({ ...s, fill: { ...s.fill, velocity: v } }))}
+    />
 
-      <div class="flex gap-1">
-        {#each (['Soft', 'Normal', 'Hard'] as const) as mode, i}
-          <button
-            onclick={() => configuratorStore.update(s => ({ ...s, dynamics: { ...s.dynamics, velocityMode: i as VelocityMode } }))}
-            class="flex-1 text-sm py-1 transition-colors active:translate-y-px {$configuratorStore.dynamics.velocityMode === i ? 'bg-[var(--color-dp-secondary)] text-[var(--color-dp-base)] shadow-[0_0_8px_rgba(0,162,253,0.2)]' : 'bg-[var(--color-dp-sunken)] text-[var(--color-dp-text-dim)] hover:bg-[var(--color-dp-surface)]'}"
-          >
-            {mode}
+    <div class="vstack" style="gap:10px;">
+      <div class="tom-leds">
+        {#each TOM_OPTIONS as tom}
+          {@const active = $configuratorStore.fill.toms.includes(tom)}
+          <button type="button" class="tom-led" onclick={() => {
+            const toms = active
+              ? $configuratorStore.fill.toms.filter(t => t !== tom)
+              : [...$configuratorStore.fill.toms, tom]
+            configuratorStore.update(s => ({ ...s, fill: { ...s.fill, toms } }))
+          }}>
+            <LED mode={active ? 'active' : 'off'} size={8} />
+            <span class="lbl-row">{tom.replace('TOM_', 'T')}</span>
           </button>
         {/each}
       </div>
-
-      <label class="flex items-center justify-between text-sm text-[var(--color-dp-text-muted)]">
-        Left Foot: {$configuratorStore.dynamics.leftFootStrength}%
-        <input type="range" min="0" max="100"
-          value={$configuratorStore.dynamics.leftFootStrength}
-          oninput={(e) => configuratorStore.update(s => ({ ...s, dynamics: { ...s.dynamics, leftFootStrength: parseInt((e.target as HTMLInputElement).value) } }))}
-          class="w-32" />
-      </label>
-    </div>
-  </section>
-
-  <!-- Fill -->
-  <section>
-    <h3 class="text-xs font-bold font-['Space_Grotesk'] text-[var(--color-dp-text-muted)] uppercase tracking-[-0.02em] mb-2">Fill</h3>
-    <div class="flex flex-col gap-2">
-      <label class="flex items-center gap-2 text-sm text-[var(--color-dp-text-muted)]">
-        <input type="checkbox"
-          checked={$configuratorStore.fill.enabled}
-          onchange={(e) => configuratorStore.update(s => ({ ...s, fill: { ...s.fill, enabled: (e.target as HTMLInputElement).checked } }))}
-        />
-        Auto-fill on final bar
-      </label>
-
-      {#if $configuratorStore.fill.enabled}
-        <label class="flex items-center justify-between text-sm text-[var(--color-dp-text-muted)]">
-          Velocity: {$configuratorStore.fill.velocity}
-          <input type="range" min="1" max="127"
-            value={$configuratorStore.fill.velocity}
-            oninput={(e) => configuratorStore.update(s => ({ ...s, fill: { ...s.fill, velocity: parseInt((e.target as HTMLInputElement).value) } }))}
-            class="w-32" />
-        </label>
-
-        <div class="flex gap-2">
-          {#each TOM_OPTIONS as tom}
-            <label class="flex items-center gap-1 text-xs text-[var(--color-dp-text-muted)]">
-              <input
-                type="checkbox"
-                checked={$configuratorStore.fill.toms.includes(tom)}
-                onchange={() => {
-                  const toms = $configuratorStore.fill.toms.includes(tom)
-                    ? $configuratorStore.fill.toms.filter(t => t !== tom)
-                    : [...$configuratorStore.fill.toms, tom]
-                  configuratorStore.update(s => ({ ...s, fill: { ...s.fill, toms } }))
-                }}
-              />
-              {tom.replace('TOM_', 'T')}
-            </label>
-          {/each}
-        </div>
-
-        <select
+      <div class="hstack" style="gap:10px;flex-wrap:wrap;">
+        <HwSelect
           value={$configuratorStore.fill.direction}
-          onchange={(e) => configuratorStore.update(s => ({ ...s, fill: { ...s.fill, direction: (e.target as HTMLSelectElement).value as any } }))}
-          class="bg-[var(--color-dp-sunken)] text-[var(--color-dp-text)] text-sm px-2 py-1.5 focus:bg-[var(--color-dp-floating)] focus:outline-none"
-        >
-          {#each DIRECTIONS as dir}
-            <option value={dir}>{dir.charAt(0).toUpperCase() + dir.slice(1)}</option>
-          {/each}
-        </select>
-
-        <div class="flex gap-1">
-          {#each FILL_LENGTHS as len}
-            <button
-              onclick={() => configuratorStore.update(s => ({ ...s, fill: { ...s.fill, length: len } }))}
-              class="flex-1 text-sm py-1 transition-colors active:translate-y-px {$configuratorStore.fill.length === len ? 'bg-[var(--color-dp-secondary)] text-[var(--color-dp-base)] shadow-[0_0_8px_rgba(0,162,253,0.2)]' : 'bg-[var(--color-dp-sunken)] text-[var(--color-dp-text-dim)] hover:bg-[var(--color-dp-surface)]'}"
-            >
-              {len} steps
-            </button>
-          {/each}
-        </div>
-
-        <select
-          value={$configuratorStore.fill.crash ?? 'NONE'}
-          onchange={(e) => {
-            const v = (e.target as HTMLSelectElement).value
-            configuratorStore.update(s => ({ ...s, fill: { ...s.fill, crash: v === 'NONE' ? null : v as KitPiece } }))
-          }}
-          class="bg-[var(--color-dp-sunken)] text-[var(--color-dp-text)] text-sm px-2 py-1.5 focus:bg-[var(--color-dp-floating)] focus:outline-none"
-        >
-          {#each CRASH_OPTIONS as opt}
-            <option value={opt}>{opt === 'NONE' ? 'No Crash' : opt.replace('_', ' ')}</option>
-          {/each}
-        </select>
-      {/if}
+          options={[
+            {value:'descending',label:'DESCENDING'},
+            {value:'ascending',label:'ASCENDING'},
+            {value:'alternating',label:'ALTERNATING'},
+          ]}
+          onChange={(v) => configuratorStore.update(s => ({ ...s, fill: { ...s.fill, direction: v as any } }))}
+        />
+        <SegSelector
+          value={$configuratorStore.fill.length}
+          options={[2,4,8].map(n => ({ value: n, label: `${n}` }))}
+          onChange={(v) => configuratorStore.update(s => ({ ...s, fill: { ...s.fill, length: v as any } }))}
+        />
+        <span class="lbl-row">STEPS</span>
+      </div>
     </div>
-  </section>
+
+    <div class="knob-group">
+      <button type="button" class="seg" onclick={() => configuratorStore.update(s => ({ ...s, fill: { ...s.fill, enabled: !s.fill.enabled } }))} style="cursor:pointer;">
+        <span class="seg-btn {$configuratorStore.fill.enabled ? 'active' : ''}">{$configuratorStore.fill.enabled ? 'ON' : 'OFF'}</span>
+      </button>
+      <div class="knob-label">Engage</div>
+    </div>
+  </div>
+</div>
+
+<!-- MIDI Map -->
+<div class="sub-panel" style="margin-top:8px;">
+  <MidiMapEditor />
 </div>
