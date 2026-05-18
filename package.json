@@ -23,5 +23,10 @@
     "typescript": "~6.0.2",
     "vite": "^8.0.4",
     "vitest": "^4.1.4"
+  },
+  "dependencies": {
+    "@rolldown/binding-linux-x64-gnu": "^1.0.0-rc.18",
+    "@tailwindcss/oxide-linux-x64-gnu": "^4.2.4",
+    "lightningcss-linux-x64-gnu": "^1.32.0"
   }
 }

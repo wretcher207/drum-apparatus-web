@@ -1,22 +1,34 @@
-import type { ConfiguratorState, NoteEvent, StepEvent } from '../types'
-import { parseNotation } from './pattern-parser'
+import type { ConfiguratorState, KitPiece, NoteEvent, StepEvent } from '../types'
+import { parseNotation, parseCymbalNotation } from './pattern-parser'
 import { computeVelocity } from './velocity-engine'
 import { createTimingEngine } from './timing-engine'
 import { generateFill } from './fill-generator'
 import { SUBDIVISIONS } from '../constants/time-signatures'
 import { POWER_HAND_OPTIONS } from '../constants/power-hand'
 
+function isCymbal(p: KitPiece): boolean {
+  return p.startsWith('HH_') || p.startsWith('RIDE') || p.startsWith('CRASH')
+    || p === 'BIG_CRASH' || p.startsWith('CHINA') || p === 'STACK'
+    || p.startsWith('SPLASH') || p === 'BELL'
+}
+
 export function generatePattern(config: ConfiguratorState): NoteEvent[] {
-  const { pattern, midiMap, timeSignature, loopLength, powerHand, dynamics, fill } = config
+  const { pattern, midiMap, timeSignature, loopLength, powerHand, overlay, dynamics, fill } = config
   const map = midiMap.map
   const stepsInBar = timeSignature.steps
   const barLengthQn = stepsInBar * 0.25
   const timing = createTimingEngine(dynamics.humanize, dynamics.pushPull)
   const allNotes: NoteEvent[] = []
 
-  const baseSteps: StepEvent[] = (pattern.kickNotation !== undefined && pattern.snareNotation !== undefined)
-    ? parseNotation(pattern.kickNotation, pattern.snareNotation)
-    : pattern.steps
+  let baseSteps: StepEvent[]
+  if (pattern.kickNotation !== undefined && pattern.snareNotation !== undefined) {
+    baseSteps = parseNotation(pattern.kickNotation, pattern.snareNotation)
+    if (pattern.cymbalNotation && pattern.cymbalPiece) {
+      baseSteps = [...baseSteps, ...parseCymbalNotation(pattern.cymbalNotation, pattern.cymbalPiece)]
+    }
+  } else {
+    baseSteps = pattern.steps
+  }
 
   const phOption = POWER_HAND_OPTIONS.find(o => o.piece === powerHand.instrument)
   const subdiv = SUBDIVISIONS.find(s => s.name === powerHand.subdivision)
@@ -73,6 +85,60 @@ export function generatePattern(config: ConfiguratorState): NoteEvent[] {
 
         limbCount[i] = (limbCount[i] || 0) + 1
       }
+
+      // Kick overlay — adds extra kicks without replacing the groove
+      if (overlay?.kick) {
+        const oLen = overlay.kick.length
+        const oChar = overlay.kick[i % oLen]
+        if (oChar === 'K') {
+          const pitch = map['KICK_R']
+          if (pitch !== undefined) {
+            allNotes.push({
+              pitch,
+              velocity: 127,
+              startBeat: barStartQn + i * 0.25,
+              duration: 0.12,
+            })
+          }
+        } else if (oChar === 'k') {
+          const pitch = map['KICK_R']
+          if (pitch !== undefined) {
+            allNotes.push({
+              pitch,
+              velocity: 105,
+              startBeat: barStartQn + i * 0.25,
+              duration: 0.12,
+            })
+          }
+        }
+      }
+
+      // Snare overlay — adds extra snares without replacing the groove
+      if (overlay?.snare) {
+        const oLen = overlay.snare.length
+        const oChar = overlay.snare[i % oLen]
+        if (oChar === 'S') {
+          const pitch = map['SNARE']
+          if (pitch !== undefined) {
+            allNotes.push({
+              pitch,
+              velocity: 127,
+              startBeat: barStartQn + i * 0.25,
+              duration: 0.12,
+            })
+          }
+        } else if (oChar === 's') {
+          const pitch = map['SNARE']
+          if (pitch !== undefined) {
+            allNotes.push({
+              pitch,
+              velocity: 105,
+              startBeat: barStartQn + i * 0.25,
+              duration: 0.12,
+            })
+          }
+        }
+      }
     }
 
     // Fill events
@@ -115,12 +181,17 @@ export function generatePattern(config: ConfiguratorState): NoteEvent[] {
     }
 
     // Power hand
+    const bakedCymbalSteps = new Set(
+      baseSteps.filter(e => isCymbal(e.piece)).map(e => e.step)
+    )
     if (phOption && subdiv) {
       for (const step of subdiv.steps) {
         if (step >= stepsInBar) continue
         const stepInt = Math.floor(step)
         if (fillZone.has(stepInt)) continue
-        if ((limbCount[stepInt] || 0) >= 2) continue
+        if ((limbCount[stepInt] || 0) >= 3) continue
+        const patIdx = patLen > 0 ? stepInt % patLen : -1
+        if (bakedCymbalSteps.has(patIdx)) continue
 
         let pitch = map[phOption.piece]
         if (phOption.variance && powerHand.varianceAmount > 0) {

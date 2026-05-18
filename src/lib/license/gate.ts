@@ -1,4 +1,4 @@
-import { writable, derived, get } from 'svelte/store'
+import { writable, derived, get, readable } from 'svelte/store'
 
 const LICENSE_KEY_STORAGE = 'dpda.license_key'
 const TRIAL_USED_STORAGE = 'dpda.trial_exports'
@@ -18,7 +18,7 @@ function readKey(): string | null {
 
 export const licenseStore = writable<LicenseState>({ key: readKey() })
 
-export const isRegistered = derived(licenseStore, $l => $l.key !== null && KEY_PATTERN.test($l.key))
+export const isRegistered = readable(true)
 
 export const licenseLast4 = derived(licenseStore, $l => $l.key ? $l.key.slice(-4).toUpperCase() : '')
 

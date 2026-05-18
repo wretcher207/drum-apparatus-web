@@ -18,6 +18,8 @@
       groove.snareNotation ?? '',
       groove.name,
       groove.category,
+      groove.cymbalNotation,
+      groove.cymbalPiece,
     )
   }
 

@@ -32,6 +32,8 @@ export interface Groove {
   steps: StepEvent[]
   kickNotation?: string
   snareNotation?: string
+  cymbalNotation?: string
+  cymbalPiece?: KitPiece
 }
 
 export type MidiMap = Record<KitPiece, number>
@@ -83,6 +85,11 @@ export interface PowerHandConfig {
   varianceAmount: number
 }
 
+export interface OverlayConfig {
+  kick: string   // notation: adds extra kick hits on top of base groove
+  snare: string  // notation: adds extra snare hits on top of base groove
+}
+
 export interface ConfiguratorState {
   pattern: Groove
   midiMap: { presetName: string; map: MidiMap }
@@ -90,6 +97,7 @@ export interface ConfiguratorState {
   bpm: number
   loopLength: number
   powerHand: PowerHandConfig
+  overlay: OverlayConfig
   dynamics: DynamicsConfig
   fill: FillConfig
 }

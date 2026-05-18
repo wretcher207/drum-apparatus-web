@@ -9,7 +9,7 @@ function readMode(): ViewMode {
     const v = localStorage.getItem(STORAGE_KEY)
     if (v === 'simple' || v === 'studio') return v
   } catch {}
-  return 'simple'
+  return 'studio'
 }
 
 export const viewModeStore = writable<ViewMode>(readMode())

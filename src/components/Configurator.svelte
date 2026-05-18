@@ -190,6 +190,54 @@
   </div>
 </div>
 
+<!-- Kick & Snare Overlays -->
+<div class="sub-panel" style="margin-top:8px;">
+  <div class="sub-title">
+    <span class="hstack">
+      <LED mode={$configuratorStore.overlay.kick || $configuratorStore.overlay.snare ? 'active' : 'off'} size={8} />
+      <span class="lbl-row">{$configuratorStore.overlay.kick || $configuratorStore.overlay.snare ? 'ACTIVE · OVERLAYING' : 'KICK &amp; SNARE OVERLAY'}</span>
+    </span>
+  </div>
+  <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:8px;">
+    <div class="vstack" style="gap:6px;">
+      <div class="lbl-row" style="font-size:11px;letter-spacing:.15em;">+ KICK</div>
+      <input
+        class="overlay-input"
+        value={$configuratorStore.overlay.kick}
+        placeholder="e.g. K--K-- (16 steps)"
+        maxlength={32}
+        oninput={(e) => configuratorStore.update(s => ({ ...s, overlay: { ...s.overlay, kick: (e.target as HTMLInputElement).value.toUpperCase() } }))}
+      />
+      <div style="font-size:10px;color:var(--color-crt-off);font-family:'JetBrains Mono',monospace;letter-spacing:.05em;">
+        K = hard vel · k = soft vel · - = space
+      </div>
+    </div>
+    <div class="vstack" style="gap:6px;">
+      <div class="lbl-row" style="font-size:11px;letter-spacing:.15em;">+ SNARE</div>
+      <input
+        class="overlay-input"
+        value={$configuratorStore.overlay.snare}
+        placeholder="e.g. --s--s-- (16 steps)"
+        maxlength={32}
+        oninput={(e) => configuratorStore.update(s => ({ ...s, overlay: { ...s.overlay, snare: (e.target as HTMLInputElement).value.toUpperCase() } }))}
+      />
+      <div style="font-size:10px;color:var(--color-crt-off);font-family:'JetBrains Mono',monospace;letter-spacing:.05em;">
+        S = hard vel · s = soft vel · - = space
+      </div>
+    </div>
+  </div>
+  {#if $configuratorStore.overlay.kick || $configuratorStore.overlay.snare}
+    <button
+      type="button"
+      class="btn sm"
+      style="margin-top:8px;"
+      onclick={() => configuratorStore.update(s => ({ ...s, overlay: { kick: '', snare: '' } }))}
+    >
+      Clear Overlays
+    </button>
+  {/if}
+</div>
+
 <!-- MIDI Map -->
 <div class="sub-panel" style="margin-top:8px;">
   <MidiMapEditor />

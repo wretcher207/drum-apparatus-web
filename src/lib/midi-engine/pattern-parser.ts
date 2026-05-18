@@ -1,4 +1,18 @@
-import type { StepEvent, KitPiece } from '../../types'
+import type { StepEvent, KitPiece } from '../types'
+
+export function parseCymbalNotation(notation: string, piece: KitPiece, baseVelocity = 100): StepEvent[] {
+  const events: StepEvent[] = []
+  for (let i = 0; i < notation.length; i++) {
+    const c = notation[i]
+    if (c === 'X') {
+      events.push({ step: i, piece, velocity: baseVelocity, articulation: 'normal' })
+    } else if (c === 'x') {
+      events.push({ step: i, piece, velocity: Math.round(baseVelocity * 0.7), articulation: 'soft' })
+    }
+  }
+  return events
+}
+
 
 export function parseNotation(kick: string, snare: string): StepEvent[] {
   const events: StepEvent[] = []

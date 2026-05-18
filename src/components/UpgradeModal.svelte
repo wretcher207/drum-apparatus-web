@@ -28,21 +28,23 @@
     role="dialog"
     aria-modal="true"
     aria-label="Upgrade"
-    class="hstack"
-    style="position:fixed;inset:0;z-index:10000;justify-content:center;align-items:center;padding:24px;background:rgba(8,7,8,.78);backdrop-filter:blur(2px);"
+    style="position:fixed;inset:0;z-index:10000;display:flex;justify-content:center;align-items:center;padding:24px;background:rgba(2,4,3,0.88);"
     onkeydown={onKey}
     tabindex="-1"
   >
-    <div class="panel" style="max-width:440px;width:100%;margin:0;">
-      <div class="panel-header">
-        <div class="panel-title">UNLOCK <span class="thin">· LICENSE</span></div>
+    <div style="max-width:420px;width:100%;background:var(--panel);border:1px solid var(--border);padding:0;">
+
+      <div style="display:flex;align-items:center;justify-content:space-between;padding:14px 18px;border-bottom:1px solid var(--hairline);">
+        <div style="font-family:'Space Grotesk',sans-serif;font-size:12px;font-weight:600;letter-spacing:0.12em;text-transform:uppercase;color:var(--ash);">
+          UNLOCK · LICENSE
+        </div>
         <button type="button" class="btn sm" onclick={onClose} aria-label="Close">✕ ESC</button>
       </div>
 
-      <div class="vstack" style="gap:14px;padding:6px 4px;">
-        <div class="vstack" style="gap:4px;">
-          <span class="brand-title" style="font-size:28px;">$39 · ONE-TIME</span>
-          <p style="color:var(--color-text-muted);font-size:13px;line-height:1.5;font-family:'Inter',sans-serif;">
+      <div style="padding:20px 18px;display:flex;flex-direction:column;gap:14px;">
+        <div>
+          <div style="font-family:'Space Grotesk',sans-serif;font-size:26px;font-weight:700;color:var(--bone);line-height:1.1;">$39 · ONE-TIME</div>
+          <p style="color:var(--ash);font-size:13px;line-height:1.55;font-family:'Inter',sans-serif;margin:8px 0 0;">
             Unlimited exports. Unlimited sessions. No subscription, no account.
             Buy once, own it. Free updates while we're shipping them.
           </p>
@@ -52,13 +54,13 @@
           href="https://deadpixeldesign.lemonsqueezy.com/buy/REPLACE-ME"
           target="_blank"
           rel="noopener"
-          class="btn primary"
-          style="text-decoration:none;justify-content:center;"
+          class="print-btn"
+          style="text-decoration:none;text-align:center;"
         >
           BUY · GET LICENSE KEY
         </a>
 
-        <div class="vstack" style="gap:8px;padding-top:12px;border-top:1px solid #0a0a0a;box-shadow:inset 0 1px 0 rgba(255,245,220,.05);">
+        <div style="padding-top:14px;border-top:1px solid var(--hairline);display:flex;flex-direction:column;gap:8px;">
           <span class="lbl-row">Already have a key?</span>
           <input
             type="text"
@@ -66,17 +68,19 @@
             placeholder="DPDA-XXXX-XXXX-XXXX"
             spellcheck="false"
             autocomplete="off"
-            style="background:#050f05;color:var(--color-crt-on);border:1px solid var(--color-crt-trim);font-family:'VT323',monospace;font-size:16px;padding:6px 10px;text-shadow:0 0 3px var(--color-crt-on);text-transform:uppercase;letter-spacing:.08em;"
+            class="overlay-input"
+            style="font-family:'JetBrains Mono',monospace;font-size:14px;text-transform:uppercase;letter-spacing:0.06em;"
           />
           {#if error}
-            <span style="color:var(--color-warn);font-size:11px;font-family:'Barlow Condensed',sans-serif;letter-spacing:.12em;text-transform:uppercase;">{error}</span>
+            <span style="color:var(--danger);font-size:11px;font-family:'Barlow Condensed',sans-serif;letter-spacing:0.12em;text-transform:uppercase;">{error}</span>
           {/if}
           {#if success}
-            <span class="lbl-row" style="color:var(--color-crt-bright);">Activated. Welcome aboard.</span>
+            <span style="color:var(--slime-soft);font-family:'Barlow Condensed',sans-serif;font-size:11px;letter-spacing:0.14em;text-transform:uppercase;">Activated. Welcome aboard.</span>
           {/if}
-          <button type="button" class="btn sm" onclick={submit} disabled={!keyInput.trim()}>Activate</button>
+          <button type="button" class="btn sm primary" onclick={submit} disabled={!keyInput.trim()}>Activate</button>
         </div>
       </div>
+
     </div>
   </div>
 {/if}

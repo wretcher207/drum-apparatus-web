@@ -1,7 +1,7 @@
 import { writable } from 'svelte/store'
 import { GROOVE_LIBRARY } from '../constants/grooves'
 import type { Groove } from '../types'
-import { parseNotation } from '../midi-engine/pattern-parser'
+import { parseNotation, parseCymbalNotation } from '../midi-engine/pattern-parser'
 
 interface LibraryState {
   presets: { category: string; grooves: Groove[] }[]
@@ -11,13 +11,21 @@ interface LibraryState {
 function buildPresets(): LibraryState['presets'] {
   return GROOVE_LIBRARY.map(cat => ({
     category: cat.category,
-    grooves: cat.grooves.map(g => ({
-      name: g.name,
-      category: cat.category,
-      steps: parseNotation(g.kick, g.snare),
-      kickNotation: g.kick,
-      snareNotation: g.snare,
-    })),
+    grooves: cat.grooves.map(g => {
+      const baseSteps = parseNotation(g.kick, g.snare)
+      const cymbalSteps = (g.cymbal && g.cymbalPiece)
+        ? parseCymbalNotation(g.cymbal, g.cymbalPiece)
+        : []
+      return {
+        name: g.name,
+        category: cat.category,
+        steps: [...baseSteps, ...cymbalSteps],
+        kickNotation: g.kick,
+        snareNotation: g.snare,
+        cymbalNotation: g.cymbal,
+        cymbalPiece: g.cymbalPiece,
+      }
+    }),
   }))
 }
 

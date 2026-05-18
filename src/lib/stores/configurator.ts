@@ -1,17 +1,26 @@
 import { writable, get } from 'svelte/store'
-import type { ConfiguratorState } from '../types'
+import type { ConfiguratorState, KitPiece } from '../types'
 import { MIDI_MAP_PRESETS } from '../constants/midi-maps'
 import { TIME_SIGNATURES } from '../constants/time-signatures'
-import { parseNotation } from '../midi-engine/pattern-parser'
+import { parseNotation, parseCymbalNotation } from '../midi-engine/pattern-parser'
 
 function createDefaultState(): ConfiguratorState {
+  const defaultKick = 'K---K---K---K---'
+  const defaultSnare = '----S-------S---'
+  const defaultCymbal = 'X-X-X-X-X-X-X-X-'
+  const defaultCymbalPiece: KitPiece = 'HH_CLOSED_TIP'
   return {
     pattern: {
       name: 'Foundational 4/4',
       category: 'THALL',
-      steps: parseNotation('K---K---K---K---', '----S-------S---'),
-      kickNotation: 'K---K---K---K---',
-      snareNotation: '----S-------S---',
+      steps: [
+        ...parseNotation(defaultKick, defaultSnare),
+        ...parseCymbalNotation(defaultCymbal, defaultCymbalPiece),
+      ],
+      kickNotation: defaultKick,
+      snareNotation: defaultSnare,
+      cymbalNotation: defaultCymbal,
+      cymbalPiece: defaultCymbalPiece,
     },
     midiMap: {
       presetName: MIDI_MAP_PRESETS[0].name,
@@ -25,6 +34,10 @@ function createDefaultState(): ConfiguratorState {
       subdivision: '8th Notes',
       velocity: 90,
       varianceAmount: 40,
+    },
+    overlay: {
+      kick: '',
+      snare: '',
     },
     dynamics: {
       humanize: 45,
@@ -49,16 +62,34 @@ export function resetConfigurator(): void {
   configuratorStore.set(createDefaultState())
 }
 
-export function loadGroove(kick: string, snare: string, name: string, category: string): void {
+export function loadGroove(
+  kick: string,
+  snare: string,
+  name: string,
+  category: string,
+  cymbal?: string,
+  cymbalPiece?: KitPiece,
+): void {
+  const baseSteps = parseNotation(kick, snare)
+  const cymbalSteps = (cymbal && cymbalPiece)
+    ? parseCymbalNotation(cymbal, cymbalPiece)
+    : []
+  // Auto-match time signature to the groove's step count so 7/8 grooves
+  // load in 7/8, 5/4 in 5/4, etc. Falls back to current TS if no match.
+  const matchedTS = TIME_SIGNATURES.find(t => t.steps === kick.length)
   configuratorStore.update(state => ({
     ...state,
     pattern: {
       name,
       category,
-      steps: parseNotation(kick, snare),
+      steps: [...baseSteps, ...cymbalSteps],
       kickNotation: kick,
       snareNotation: snare,
+      cymbalNotation: cymbal,
+      cymbalPiece,
     },
+    timeSignature: matchedTS ?? state.timeSignature,
+    overlay: { kick: '', snare: '' },
   }))
 }
 

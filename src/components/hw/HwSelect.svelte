@@ -11,12 +11,11 @@
 
 <div class="vstack" style="gap:6px;min-width:0;align-items:flex-start;flex:1;">
   {#if label}<span class="lbl-row">{label}</span>{/if}
-  <div class="crt-select" style="min-width:{minWidth};width:100%;">
+  <div class="hw-select-wrap" style="min-width:{minWidth};width:100%;">
     <select {value} onchange={(e) => onChange((e.target as HTMLSelectElement).value)}>
       {#each options as opt}
         <option value={opt.value}>{opt.label}</option>
       {/each}
     </select>
-    <span class="arrow">▼</span>
   </div>
 </div>
