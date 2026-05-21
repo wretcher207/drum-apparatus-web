@@ -1,4 +1,4 @@
-import type { FillConfig, StepEvent, KitPiece } from '../../types'
+import type { FillConfig, StepEvent, KitPiece } from '../types'
 
 export interface FillResult {
   fillEvents: StepEvent[]

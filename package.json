@@ -16,7 +16,6 @@
     "@tailwindcss/vite": "^4.2.2",
     "@tsconfig/svelte": "^5.0.8",
     "@types/node": "^24.12.2",
-    "fflate": "^0.8.2",
     "svelte": "^5.55.1",
     "svelte-check": "^4.4.6",
     "tailwindcss": "^4.2.2",
@@ -25,8 +24,6 @@
     "vitest": "^4.1.4"
   },
   "dependencies": {
-    "@rolldown/binding-linux-x64-gnu": "^1.0.0-rc.18",
-    "@tailwindcss/oxide-linux-x64-gnu": "^4.2.4",
-    "lightningcss-linux-x64-gnu": "^1.32.0"
+    "fflate": "^0.8.2"
   }
 }
