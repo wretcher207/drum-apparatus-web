@@ -3,18 +3,27 @@
 
   let { open = false, onClose }: { open: boolean; onClose: () => void } = $props()
 
+  const buyUrl = import.meta.env.VITE_BUY_URL ?? ''
+
   let keyInput = $state('')
   let error = $state('')
   let success = $state(false)
+  let submitting = $state(false)
 
-  function submit() {
+  async function submit() {
+    if (submitting) return
     error = ''
-    const result = activateLicense(keyInput)
-    if (result.ok) {
-      success = true
-      setTimeout(() => { success = false; onClose() }, 900)
-    } else {
-      error = result.error ?? 'Invalid key.'
+    submitting = true
+    try {
+      const result = await activateLicense(keyInput)
+      if (result.ok) {
+        success = true
+        setTimeout(() => { success = false; onClose() }, 900)
+      } else {
+        error = result.error ?? 'Invalid key.'
+      }
+    } finally {
+      submitting = false
     }
   }
   function onKey(e: KeyboardEvent) {
@@ -43,22 +52,33 @@
 
       <div style="padding:20px 18px;display:flex;flex-direction:column;gap:14px;">
         <div>
-          <div style="font-family:var(--font-sans);font-size:26px;font-weight:700;color:var(--bone);line-height:1.1;">$39 · ONE-TIME</div>
+          <div style="font-family:var(--font-sans);font-size:26px;font-weight:700;color:var(--bone);line-height:1.1;">$29 · ONE-TIME</div>
           <p style="color:var(--ash);font-size:13px;line-height:1.55;font-family:var(--font-sans);margin:8px 0 0;">
             Unlimited exports. Unlimited sessions. No subscription, no account.
             Buy once, own it. Free updates while we are shipping them.
           </p>
         </div>
 
-        <a
-          href="https://deadpixeldesign.lemonsqueezy.com/buy/REPLACE-ME"
-          target="_blank"
-          rel="noopener"
-          class="print-btn"
-          style="text-decoration:none;text-align:center;"
-        >
-          BUY · GET LICENSE KEY
-        </a>
+        {#if buyUrl}
+          <a
+            href={buyUrl}
+            target="_blank"
+            rel="noopener"
+            class="print-btn"
+            style="text-decoration:none;text-align:center;"
+          >
+            BUY · GET LICENSE KEY
+          </a>
+        {:else}
+          <div
+            class="print-btn"
+            style="text-align:center;opacity:0.5;cursor:not-allowed;"
+            aria-disabled="true"
+            title="Set VITE_BUY_URL to enable the buy link"
+          >
+            BUY LINK NOT CONFIGURED
+          </div>
+        {/if}
 
         <div style="padding-top:14px;border-top:1px solid var(--hairline);display:flex;flex-direction:column;gap:8px;">
           <span class="lbl-row">Already have a key?</span>
@@ -77,7 +97,7 @@
           {#if success}
             <span style="color:var(--slime-soft);font-family:var(--font-sans);font-size:11px;letter-spacing:0.14em;text-transform:uppercase;">Activated. Welcome aboard.</span>
           {/if}
-          <button type="button" class="btn sm primary" onclick={submit} disabled={!keyInput.trim()}>Activate</button>
+          <button type="button" class="btn sm primary" onclick={submit} disabled={!keyInput.trim() || submitting}>{submitting ? 'Verifying…' : 'Activate'}</button>
         </div>
       </div>
 
