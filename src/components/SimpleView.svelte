@@ -1,7 +1,7 @@
 <script lang="ts">
   import { libraryStore } from '../lib/stores/library'
   import { configuratorStore, loadGroove } from '../lib/stores/configurator'
-  import { sessionStore, addToSession, clearSession } from '../lib/stores/session'
+  import { sessionStore, addToSession, createSessionItem, clearSession } from '../lib/stores/session'
   import { transportStore } from '../lib/stores/transport'
   import { startTransport, stopTransport } from '../lib/audio/scheduler'
   import { setMasterVolume } from '../lib/audio/engine'
@@ -55,8 +55,7 @@
         a.href = url; a.download = 'drum-apparatus-session.zip'; a.click()
         URL.revokeObjectURL(url)
       } else {
-        addToSession()
-        const item = $sessionStore.items[$sessionStore.items.length - 1]
+        const item = createSessionItem()
         const blob = exportSingle(item)
         const url = URL.createObjectURL(blob)
         const a = document.createElement('a')

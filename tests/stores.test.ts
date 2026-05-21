@@ -2,7 +2,7 @@ import { describe, it, expect, beforeEach } from 'vitest'
 import { get } from 'svelte/store'
 import { libraryStore, addCustomGroove } from '../src/lib/stores/library'
 import { configuratorStore, loadGroove, resetConfigurator } from '../src/lib/stores/configurator'
-import { sessionStore, addToSession, removeFromSession, clearSession, reorderSession } from '../src/lib/stores/session'
+import { sessionStore, addToSession, createSessionItem, removeFromSession, clearSession, reorderSession } from '../src/lib/stores/session'
 
 describe('libraryStore', () => {
   it('contains 12 preset categories', () => {
@@ -63,6 +63,23 @@ describe('sessionStore', () => {
     expect(session.items.length).toBe(1)
     expect(session.items[0].id).toBeDefined()
     expect(session.items[0].config.dynamics.humanize).toBe(45)
+  })
+
+  it('addToSession returns the created item', () => {
+    resetConfigurator()
+    const item = addToSession()
+    const session = get(sessionStore)
+    expect(item.id).toBe(session.items[session.items.length - 1].id)
+    expect(item.config.dynamics.humanize).toBe(45)
+  })
+
+  it('createSessionItem builds an item WITHOUT mutating the queue', () => {
+    resetConfigurator()
+    const item = createSessionItem()
+    expect(item.id).toBeDefined()
+    expect(item.config).toBeDefined()
+    // The single-export path relies on this: no hidden queue item.
+    expect(get(sessionStore).items.length).toBe(0)
   })
 
   it('removes an item by id', () => {
