@@ -123,7 +123,7 @@
   <div class="mut-section">
     <div class="mut-section-title">
       Human Error Engine
-      <span style="font-family:'JetBrains Mono',monospace;font-size:8px;color:var(--slime-dim);">
+      <span style="font-family:var(--font-mono);font-size:8px;color:var(--slime-dim);">
         HUM {$configuratorStore.dynamics.humanize}% · PP {$configuratorStore.dynamics.pushPull}
       </span>
     </div>

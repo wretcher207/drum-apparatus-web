@@ -103,10 +103,10 @@
       {playing ? '■' : '▶'}
     </button>
     <div style="flex:1;">
-      <div style="font-family:'JetBrains Mono',monospace;font-size:9px;color:var(--ash-dim);letter-spacing:0.04em;margin-bottom:3px;">
+      <div style="font-family:var(--font-mono);font-size:9px;color:var(--ash-dim);letter-spacing:0.04em;margin-bottom:3px;">
         {playing ? 'PLAYBACK ACTIVE' : 'STOPPED'}
       </div>
-      <div style="font-family:'JetBrains Mono',monospace;font-size:9px;color:var(--ash-dead);letter-spacing:0.04em;">
+      <div style="font-family:var(--font-mono);font-size:9px;color:var(--ash-dead);letter-spacing:0.04em;">
         {config.bpm} BPM · {config.timeSignature.name.split(' ')[0]}
       </div>
     </div>
@@ -301,7 +301,7 @@
 <!-- Export MIDI -->
 <div class="tb-section" style="border-bottom:none;">
   {#if !$isRegistered}
-    <div style="font-family:'JetBrains Mono',monospace;font-size:9px;color:var(--ash-dim);text-align:center;margin-bottom:6px;letter-spacing:0.04em;">
+    <div style="font-family:var(--font-mono);font-size:9px;color:var(--ash-dim);text-align:center;margin-bottom:6px;letter-spacing:0.04em;">
       TRIAL · {remaining} EXPORT{remaining === 1 ? '' : 'S'} LEFT
     </div>
   {/if}

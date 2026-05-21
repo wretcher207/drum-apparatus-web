@@ -42,10 +42,10 @@
 </div>
 
 {#if expanded}
-  <div style="margin-top:10px;display:grid;grid-template-columns:1fr 1fr;gap:4px 14px;max-height:240px;overflow-y:auto;padding:8px;background:#0a0a0a;box-shadow:inset 0 3px 8px rgba(0,0,0,.7);">
+  <div style="margin-top:10px;display:grid;grid-template-columns:1fr 1fr;gap:4px 14px;max-height:240px;overflow-y:auto;padding:10px;background:var(--panel-deep);border-radius:var(--radius-md);">
     {#each KIT_GROUPS as group}
       {#each group.pieces as piece}
-        <label class="hstack" style="justify-content:space-between;font-family:'Barlow Condensed',sans-serif;font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:var(--color-text-muted);">
+        <label class="hstack" style="justify-content:space-between;font-family:var(--font-sans);font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:var(--ash);">
           <span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">{KIT_PIECE_LABELS[piece]}</span>
           <input
             type="number"
@@ -53,7 +53,7 @@
             max="127"
             value={$configuratorStore.midiMap.map[piece]}
             oninput={(e) => updateNote(piece, parseInt((e.target as HTMLInputElement).value) || 0)}
-            style="width:48px;background:#050f05;border:1px solid var(--color-crt-trim);color:var(--color-crt-on);font-family:'VT323',monospace;font-size:14px;text-align:center;padding:2px 4px;text-shadow:0 0 3px var(--color-crt-on);"
+            style="width:52px;background:var(--bg-elevated);border:1px solid var(--hairline);border-radius:var(--radius-xs);color:var(--bone);font-family:var(--font-mono);font-size:13px;text-align:center;padding:3px 4px;"
           />
         </label>
       {/each}
