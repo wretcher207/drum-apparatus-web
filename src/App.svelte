@@ -5,17 +5,18 @@
   import TransportBay from './components/TransportBay.svelte'
   import MutationConsole from './components/MutationConsole.svelte'
   import SimpleView from './components/SimpleView.svelte'
-  import UpgradeModal from './components/UpgradeModal.svelte'
   import { viewModeStore } from './lib/stores/view'
 
-  let upgradeOpen = $state(false)
+  // No license gate: the app is always unlocked. The upgrade callback is a
+  // no-op kept only to satisfy child props; its UI never renders.
+  const noop = () => {}
 </script>
 
 {#if $viewModeStore === 'simple'}
-  <SimpleView onUpgradeRequest={() => upgradeOpen = true} />
+  <SimpleView onUpgradeRequest={noop} />
 {:else}
   <div class="app-shell">
-    <TopCommandBar onUpgradeRequest={() => upgradeOpen = true} />
+    <TopCommandBar onUpgradeRequest={noop} />
     <div class="main-area">
       <aside class="corpus-panel">
         <GrooveCorpusBrowser />
@@ -24,10 +25,9 @@
         <GrooveMatrix />
       </main>
       <aside class="transport-panel">
-        <TransportBay onUpgradeRequest={() => upgradeOpen = true} />
+        <TransportBay onUpgradeRequest={noop} />
       </aside>
     </div>
     <MutationConsole />
   </div>
 {/if}
-<UpgradeModal open={upgradeOpen} onClose={() => upgradeOpen = false} />
