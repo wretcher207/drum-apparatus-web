@@ -34,6 +34,54 @@ export interface Groove {
   snareNotation?: string
   cymbalNotation?: string
   cymbalPiece?: KitPiece
+  phrase?: Phrase              // when set, the generator compiles it and ignores notation strings and steps
+  suppressPowerHand?: boolean  // set by the builder when a cymbal lane has hits
+}
+
+export type LaneKind = 'kick' | 'snare' | 'cymbal' | 'tom' | 'aux'
+
+export interface Lane {
+  id: string              // unique in the phrase: 'kick', 'snare', 'cym1', 'cym2', ...
+  kind: LaneKind          // decides the template characters
+  follow: 'phrase' | 'bar'
+  piece?: KitPiece        // cymbal and aux lanes only, e.g. RIDE_TIP, CHINA_R, HH_PEDAL
+  barNotation?: string    // used when follow === 'bar'
+  muted: boolean
+}
+
+export interface BlockType {
+  id: string              // 'A', 'B', ... in order of first appearance, then 'AA', 'AB', ... after 'Z'
+  length: number          // steps (16ths), 1 to 32
+  templates: Record<string, string>  // keyed by Lane.id; each string is exactly `length` chars
+  modifiers: BlockModifier[]         // apply to every instance of this type
+}
+
+export interface BlockInstance {
+  type: string                  // BlockType id
+  modifiers?: BlockModifier[]   // apply to this slot only
+}
+
+// Every `lane` / `lanes` value below is a Lane.id.
+export type BlockModifier =
+  | { kind: 'accentFirst'; lanes: string[] }
+  | { kind: 'velocityRamp'; lane: string; from: number; to: number }  // percent of the template velocity
+  | { kind: 'rotate'; lane: string | 'all'; by: number }
+  | { kind: 'reverse'; lane: string | 'all' }
+  | { kind: 'density'; lane: string; amount: number }   // -100 to 100
+  | { kind: 'ghostFill'; probability: number }          // 0 to 100
+  | { kind: 'flamFirst' }
+  | { kind: 'crashOnStart'; piece: KitPiece }
+  | { kind: 'mute'; lanes: string[] }
+
+export interface Phrase {
+  version: 1
+  name: string
+  sequence: BlockInstance[]   // play order, repeats allowed
+  blocks: Record<string, BlockType>
+  lanes: Lane[]
+  resetEvery: number | 'loop'   // bars; 1 = restart every bar
+  seed: number
+  source?: string         // short form it came from, e.g. 3+3+5+5
 }
 
 export type MidiMap = Record<KitPiece, number>
