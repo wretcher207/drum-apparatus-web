@@ -1,6 +1,7 @@
 <script lang="ts">
   import { libraryStore } from '../lib/stores/library'
-  import { loadGroove, configuratorStore } from '../lib/stores/configurator'
+  import { loadGroove, loadPhrase, configuratorStore } from '../lib/stores/configurator'
+  import { loadIntoBuilder, matrixMode } from '../lib/stores/phrase'
   import type { Groove } from '../lib/types'
 
   const GENRE_TAGS: Record<string, string> = {
@@ -17,7 +18,16 @@
     'THRASH METAL': 'speed · gallop · aggression',
     'BREAKDOWNS': 'impact · stop · weight',
     'CUSTOM': 'user · saved · custom',
+    'PHRASE': 'counting blocks · saved',
   }
+
+  // Saved phrases get their own section
+  const customGrooves = $derived($libraryStore.custom.filter(g => !g.phrase))
+  const savedPhrases = $derived($libraryStore.custom.filter(g => g.phrase))
+  const customSections = $derived([
+    { key: 'CUSTOM', label: 'CUSTOM', grooves: customGrooves },
+    { key: 'PHRASE', label: 'PHRASES', grooves: savedPhrases },
+  ].filter(s => s.grooves.length > 0))
 
   let selectedGenre = $state('')
   const currentName = $derived($configuratorStore.pattern.name)
@@ -32,6 +42,13 @@
   }
 
   function selectGroove(groove: Groove) {
+    if (groove.phrase) {
+      loadPhrase(groove.phrase)
+      loadIntoBuilder(groove.phrase)
+      matrixMode.set('PHRASE')
+      return
+    }
+    matrixMode.set('GRID')
     loadGroove(
       groove.kickNotation ?? '',
       groove.snareNotation ?? '',
@@ -99,29 +116,31 @@
     {/if}
   {/each}
 
-  {#if $libraryStore.custom.length > 0}
+  {#each customSections as section}
     <button
       type="button"
-      class="corpus-genre-item {selectedGenre === 'CUSTOM' ? 'active' : ''}"
-      onclick={() => selectGenre('CUSTOM')}
-      aria-expanded={selectedGenre === 'CUSTOM'}
+      class="corpus-genre-item {selectedGenre === section.key ? 'active' : ''}"
+      onclick={() => selectGenre(section.key)}
+      aria-expanded={selectedGenre === section.key}
+      aria-label="{section.label}, {section.grooves.length} grooves"
     >
       <div class="corpus-genre-name">
-        <span>CUSTOM</span>
-        <span class="corpus-genre-count">{String($libraryStore.custom.length).padStart(2, '0')}</span>
+        <span>{section.label}</span>
+        <span class="corpus-genre-count">{String(section.grooves.length).padStart(2, '0')}</span>
       </div>
-      <div class="corpus-genre-tags">user · saved · custom</div>
+      <div class="corpus-genre-tags">{GENRE_TAGS[section.key]}</div>
     </button>
-    {#if selectedGenre === 'CUSTOM'}
+    {#if selectedGenre === section.key}
       <div class="corpus-pattern-list" role="list">
-        {#each $libraryStore.custom as groove}
+        {#each section.grooves as groove}
           <button
             type="button"
             class="corpus-pattern-item {groove.name === currentName ? 'selected' : ''}"
             onclick={() => selectGroove(groove)}
+            aria-label="Load: {groove.name}"
           >{groove.name}</button>
         {/each}
       </div>
     {/if}
-  {/if}
+  {/each}
 </nav>

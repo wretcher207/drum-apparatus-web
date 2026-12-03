@@ -1,6 +1,6 @@
 <script lang="ts">
   import { libraryStore } from '../lib/stores/library'
-  import { loadGroove, configuratorStore } from '../lib/stores/configurator'
+  import { loadGroove, loadPhrase, configuratorStore } from '../lib/stores/configurator'
   import type { Groove } from '../lib/types'
 
   let searchQuery = $state('')
@@ -13,6 +13,7 @@
   }
 
   function selectGroove(groove: Groove) {
+    if (groove.phrase) { loadPhrase(groove.phrase); return }
     loadGroove(
       groove.kickNotation ?? '',
       groove.snareNotation ?? '',
