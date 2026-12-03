@@ -2,7 +2,8 @@ import { writable } from 'svelte/store'
 
 export interface TransportState {
   playing: boolean
-  currentStep: number  // -1 when stopped
+  currentStep: number  // step within the bar, -1 when stopped
+  currentBar?: number  // bar within the loop, for grooves that run across bars
   masterVolume: number // 0..100
 }
 

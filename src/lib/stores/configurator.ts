@@ -1,8 +1,9 @@
 import { writable, get } from 'svelte/store'
-import type { ConfiguratorState, KitPiece } from '../types'
+import type { ConfiguratorState, KitPiece, Phrase } from '../types'
 import { MIDI_MAP_PRESETS } from '../constants/midi-maps'
 import { TIME_SIGNATURES } from '../constants/time-signatures'
 import { parseNotation, parseCymbalNotation } from '../midi-engine/pattern-parser'
+import { compilePhrase } from '../phrase/compiler'
 
 function createDefaultState(): ConfiguratorState {
   const defaultKick = 'K---K---K---K---'
@@ -91,6 +92,32 @@ export function loadGroove(
     timeSignature: matchedTS ?? state.timeSignature,
     overlay: { kick: '', snare: '' },
   }))
+}
+
+// Load a counting-block phrase as the current groove. The generator and the
+// preview compile the phrase themselves; `steps` holds bar 1 only, so older
+// components that read `pattern.steps` still see a valid one-bar pattern.
+export function loadPhrase(phrase: Phrase): void {
+  const copy = structuredClone(phrase)
+  configuratorStore.update(state => {
+    const stepsInBar = state.timeSignature.steps
+    const { steps } = compilePhrase(copy, stepsInBar, state.loopLength)
+    // A cymbal lane with hits replaces the power hand
+    const cymbalPieces = new Set(
+      copy.lanes.filter(l => l.kind === 'cymbal' && !l.muted).map(l => l.piece ?? 'RIDE_TIP'),
+    )
+    return {
+      ...state,
+      pattern: {
+        name: copy.name,
+        category: 'PHRASE',
+        steps: steps.filter(e => e.step < stepsInBar),
+        phrase: copy,
+        suppressPowerHand: steps.some(e => cymbalPieces.has(e.piece)),
+      },
+      overlay: { kick: '', snare: '' },
+    }
+  })
 }
 
 export function getConfigSnapshot(): ConfiguratorState {
