@@ -49,10 +49,15 @@ export function generatePattern(config: ConfiguratorState): NoteEvent[] {
       crashEvent = fillResult.crashEvent
     }
 
-    // Pattern length for wrapping
-    const patLen = baseSteps.length > 0
-      ? Math.max(...baseSteps.map(e => e.step)) + 1
-      : 0
+    // Pattern length for wrapping: the pattern's own length, not the
+    // position of its last hit (that restarted sparse grooves mid-bar)
+    const patLen = (pattern.kickNotation !== undefined && pattern.snareNotation !== undefined)
+      ? Math.max(
+          pattern.kickNotation.length,
+          pattern.snareNotation.length,
+          pattern.cymbalNotation && pattern.cymbalPiece ? pattern.cymbalNotation.length : 0,
+        )
+      : stepsInBar
 
     // Pattern events
     for (let i = 0; i < stepsInBar; i++) {
