@@ -1340,3 +1340,5 @@ button:focus-visible, select:focus-visible, input:focus-visible {
   border: 1px solid var(--border);
   border-radius: var(--radius-sm);
 }
+
+.pb-rhythm { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; margin-bottom: 8px; }

@@ -28,7 +28,8 @@ function writeBE32(value: number): number[] {
   ]
 }
 
-export function encodeMidiFile(notes: NoteEvent[], bpm: number): Uint8Array<ArrayBuffer> {
+// `channel` is 0-indexed: 9 is the drum channel, 0 is channel 1
+export function encodeMidiFile(notes: NoteEvent[], bpm: number, channel = DRUM_CHANNEL): Uint8Array<ArrayBuffer> {
   const trackData: number[] = []
 
   // Tempo meta-event: FF 51 03 <3 bytes μs/qn>
@@ -67,7 +68,7 @@ export function encodeMidiFile(notes: NoteEvent[], bpm: number): Uint8Array<Arra
   for (const event of events) {
     const delta = event.tick - lastTick
     trackData.push(...writeVarLen(delta))
-    const status = event.type === 'on' ? (0x90 | DRUM_CHANNEL) : (0x80 | DRUM_CHANNEL)
+    const status = event.type === 'on' ? (0x90 | channel) : (0x80 | channel)
     trackData.push(status, event.pitch, event.velocity)
     lastTick = event.tick
   }

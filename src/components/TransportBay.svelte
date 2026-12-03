@@ -5,7 +5,8 @@
   import { startTransport, stopTransport } from '../lib/audio/scheduler'
   import { exportSession, exportSingle } from '../lib/midi-engine'
   import { isRegistered, trialExportsRemaining, consumeTrialExport } from '../lib/license/gate'
-  import { MIDI_MAP_PRESETS } from '../lib/constants/midi-maps'
+  import MidiMapEditor from './MidiMapEditor.svelte'
+  import RhythmExport from './phrase/RhythmExport.svelte'
   import { TIME_SIGNATURES } from '../lib/constants/time-signatures'
   import type { KitPiece } from '../lib/types'
 
@@ -232,20 +233,7 @@
 <!-- MIDI Map -->
 <div class="tb-section">
   <div class="tb-section-label">MIDI Map</div>
-  <div class="hw-select-wrap" style="width:100%;">
-    <select
-      value={config.midiMap.presetName}
-      onchange={(e) => {
-        const preset = MIDI_MAP_PRESETS.find(p => p.name === (e.target as HTMLSelectElement).value)
-        if (preset) configuratorStore.update(s => ({ ...s, midiMap: { presetName: preset.name, map: { ...preset.map } } }))
-      }}
-      aria-label="MIDI map preset"
-    >
-      {#each MIDI_MAP_PRESETS as preset}
-        <option value={preset.name}>{preset.name}</option>
-      {/each}
-    </select>
-  </div>
+  <MidiMapEditor />
 </div>
 
 <!-- Pattern Chamber (Queue) -->
@@ -297,6 +285,8 @@
     {/each}
   {/if}
 </div>
+
+<RhythmExport {onUpgradeRequest} onExported={() => trialTick++} />
 
 <!-- Export MIDI -->
 <div class="tb-section" style="border-bottom:none;">
