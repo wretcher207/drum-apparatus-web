@@ -1,6 +1,6 @@
 import { writable } from 'svelte/store'
 import { GROOVE_LIBRARY } from '../constants/grooves'
-import type { Groove } from '../types'
+import type { Groove, Phrase } from '../types'
 import { parseNotation, parseCymbalNotation } from '../midi-engine/pattern-parser'
 
 interface LibraryState {
@@ -56,6 +56,22 @@ export function addCustomGroove(input: { name: string; kick: string; snare: stri
       steps: parseNotation(input.kick, input.snare),
       kickNotation: input.kick,
       snareNotation: input.snare,
+    }
+    const custom = [...state.custom, groove]
+    saveCustomToStorage(custom)
+    return { ...state, custom }
+  })
+}
+
+// Saved phrases are custom grooves with `phrase` set, so they persist in the
+// same storage. `loadPhrase` rebuilds the steps when one is loaded.
+export function addCustomPhrase(phrase: Phrase): void {
+  libraryStore.update(state => {
+    const groove: Groove = {
+      name: phrase.name,
+      category: 'PHRASE',
+      steps: [],
+      phrase: structuredClone(phrase),
     }
     const custom = [...state.custom, groove]
     saveCustomToStorage(custom)

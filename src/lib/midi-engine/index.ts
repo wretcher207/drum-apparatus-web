@@ -2,7 +2,7 @@ import type { SessionItem } from '../types'
 import { generatePattern } from './generator'
 import { encodeMidiFile } from './midi-encoder'
 
-export { generatePattern } from './generator'
+export { generatePattern, resolvePatternSteps } from './generator'
 export { encodeMidiFile } from './midi-encoder'
 export { parseNotation, stepsToNotation } from './pattern-parser'
 

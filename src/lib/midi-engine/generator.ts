@@ -5,11 +5,32 @@ import { createTimingEngine } from './timing-engine'
 import { generateFill } from './fill-generator'
 import { SUBDIVISIONS } from '../constants/time-signatures'
 import { POWER_HAND_OPTIONS } from '../constants/power-hand'
+import { compilePhrase } from '../phrase/compiler'
+import { GHOST_MIN, GHOST_MAX } from '../phrase/modifiers'
+import type { Phrase } from '../types'
 
 function isCymbal(p: KitPiece): boolean {
   return p.startsWith('HH_') || p.startsWith('RIDE') || p.startsWith('CRASH')
     || p === 'BIG_CRASH' || p.startsWith('CHINA') || p === 'STACK'
     || p.startsWith('SPLASH') || p === 'BELL'
+}
+
+// Last compiled phrase. Store updates replace the phrase object, so a
+// reference check is enough to know when to recompile.
+let compiled: { phrase: Phrase; stepsInBar: number; loopLength: number; steps: StepEvent[]; spanSteps: number } | null = null
+
+// The steps a groove plays. A phrase is compiled across the whole loop
+// (spanSteps set); anything else is its one-bar steps (spanSteps null).
+export function resolvePatternSteps(config: ConfiguratorState): { steps: StepEvent[]; spanSteps: number | null } {
+  const { phrase } = config.pattern
+  if (!phrase) return { steps: config.pattern.steps, spanSteps: null }
+  const stepsInBar = config.timeSignature.steps
+  const loopLength = config.loopLength
+  if (!compiled || compiled.phrase !== phrase || compiled.stepsInBar !== stepsInBar || compiled.loopLength !== loopLength) {
+    const result = compilePhrase(phrase, stepsInBar, loopLength)
+    compiled = { phrase, stepsInBar, loopLength, steps: result.steps, spanSteps: result.spanSteps }
+  }
+  return { steps: compiled.steps, spanSteps: compiled.spanSteps }
 }
 
 export function generatePattern(config: ConfiguratorState): NoteEvent[] {
@@ -20,8 +41,22 @@ export function generatePattern(config: ConfiguratorState): NoteEvent[] {
   const timing = createTimingEngine(dynamics.humanize, dynamics.pushPull)
   const allNotes: NoteEvent[] = []
 
+  // Phrase grooves are indexed by global step across the whole loop
+  let spanSteps: number | null = null
+  let phraseStepMap: Map<number, StepEvent[]> | null = null
+
   let baseSteps: StepEvent[]
-  if (pattern.kickNotation !== undefined && pattern.snareNotation !== undefined) {
+  if (pattern.phrase) {
+    const resolved = resolvePatternSteps(config)
+    baseSteps = resolved.steps
+    spanSteps = resolved.spanSteps
+    phraseStepMap = new Map()
+    for (const e of baseSteps) {
+      const list = phraseStepMap.get(e.step)
+      if (list) list.push(e)
+      else phraseStepMap.set(e.step, [e])
+    }
+  } else if (pattern.kickNotation !== undefined && pattern.snareNotation !== undefined) {
     baseSteps = parseNotation(pattern.kickNotation, pattern.snareNotation)
     if (pattern.cymbalNotation && pattern.cymbalPiece) {
       baseSteps = [...baseSteps, ...parseCymbalNotation(pattern.cymbalNotation, pattern.cymbalPiece)]
@@ -64,20 +99,25 @@ export function generatePattern(config: ConfiguratorState): NoteEvent[] {
       if (fillZone.has(i)) continue
 
       const patIdx = patLen > 0 ? i % patLen : -1
-      const eventsAtStep = baseSteps.filter(e => e.step === patIdx)
+      const eventsAtStep = phraseStepMap
+        ? phraseStepMap.get((bar * stepsInBar + i) % spanSteps!) ?? []
+        : baseSteps.filter(e => e.step === patIdx)
 
       for (const event of eventsAtStep) {
         const pos = i * 0.25
         const pitch = map[event.piece]
         if (pitch === undefined) continue
 
-        const vel = computeVelocity({
+        // Phrase ghosts skip the velocity-mode scale and stay in their range
+        const isPhraseGhost = phraseStepMap !== null && event.articulation === 'ghost'
+        let vel = computeVelocity({
           baseVelocity: event.velocity,
-          velocityMode: dynamics.velocityMode,
+          velocityMode: isPhraseGhost ? 1 : dynamics.velocityMode,
           humanize: dynamics.humanize,
           isLeftFoot: event.piece === 'KICK_L',
           leftFootStrength: dynamics.leftFootStrength,
         })
+        if (isPhraseGhost) vel = Math.max(GHOST_MIN, Math.min(GHOST_MAX, vel))
 
         const offset = timing.getOffset(bar, i)
 
@@ -189,13 +229,15 @@ export function generatePattern(config: ConfiguratorState): NoteEvent[] {
     const bakedCymbalSteps = new Set(
       baseSteps.filter(e => isCymbal(e.piece)).map(e => e.step)
     )
-    if (phOption && subdiv) {
+    if (phOption && subdiv && !pattern.suppressPowerHand) {
       for (const step of subdiv.steps) {
         if (step >= stepsInBar) continue
         const stepInt = Math.floor(step)
         if (fillZone.has(stepInt)) continue
         if ((limbCount[stepInt] || 0) >= 3) continue
-        const patIdx = patLen > 0 ? stepInt % patLen : -1
+        const patIdx = phraseStepMap
+          ? (bar * stepsInBar + stepInt) % spanSteps!
+          : patLen > 0 ? stepInt % patLen : -1
         if (bakedCymbalSteps.has(patIdx)) continue
 
         let pitch = map[phOption.piece]
