@@ -28,7 +28,7 @@ function writeBE32(value: number): number[] {
   ]
 }
 
-export function encodeMidiFile(notes: NoteEvent[], bpm: number): Uint8Array {
+export function encodeMidiFile(notes: NoteEvent[], bpm: number): Uint8Array<ArrayBuffer> {
   const trackData: number[] = []
 
   // Tempo meta-event: FF 51 03 <3 bytes μs/qn>

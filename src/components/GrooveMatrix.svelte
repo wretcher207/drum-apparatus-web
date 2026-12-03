@@ -213,7 +213,7 @@
 
   <!-- Edit mode toolbar -->
   <div class="edit-toolbar">
-    <span style="font-family:'Barlow Condensed',sans-serif;font-size:9px;letter-spacing:0.18em;text-transform:uppercase;color:var(--ash-dead);margin-right:2px;">MODE</span>
+    <span style="font-family:var(--font-sans);font-size:9px;letter-spacing:0.18em;text-transform:uppercase;color:var(--ash-dead);margin-right:2px;">MODE</span>
     {#each (['ADD', 'REMOVE', 'GHOST', 'ACCENT'] as const) as mode}
       <button
         type="button"
@@ -222,7 +222,7 @@
         aria-pressed={editMode === mode}
       >{mode}</button>
     {/each}
-    <span style="margin-left:auto;font-family:'JetBrains Mono',monospace;font-size:9px;color:var(--ash-dead);letter-spacing:0.04em;">shift+click=vel</span>
+    <span style="margin-left:auto;font-family:var(--font-mono);font-size:9px;color:var(--ash-dead);letter-spacing:0.04em;">shift+click=vel</span>
   </div>
 
   <!-- Visual Matrix -->
@@ -412,7 +412,7 @@
         onclick={() => configuratorStore.update(s => ({ ...s, overlay: { kick: '', snare: '' } }))}
       >Clear Overlays</button>
     {/if}
-    <div style="margin-top:6px;font-family:'JetBrains Mono',monospace;font-size:9px;color:var(--ash-dead);letter-spacing:0.04em;">
+    <div style="margin-top:6px;font-family:var(--font-mono);font-size:9px;color:var(--ash-dead);letter-spacing:0.04em;">
       K=hard k=soft S=snare s=soft g=ghost f=flam -=rest
     </div>
   </div>

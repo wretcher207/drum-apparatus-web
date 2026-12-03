@@ -1,6 +1,5 @@
 <script lang="ts">
   import { configuratorStore } from '../lib/stores/configurator';
-  import { isRegistered, licenseLast4 } from '../lib/license/gate';
   import { viewModeStore } from '../lib/stores/view';
   import LED from './chassis/LED.svelte';
   import ScrewHead from './chassis/ScrewHead.svelte';
@@ -33,10 +32,6 @@
       <LED mode="active" />
       <span class="pwr-label">PWR</span>
     </div>
-    {#if $isRegistered}
-      <CrtChip cap="REG" value="····{$licenseLast4}" />
-    {:else}
-      <CrtChip cap="FW" value="2.0.0" />
-    {/if}
+    <CrtChip cap="FW" value="2.0.0" />
   </div>
 </div>

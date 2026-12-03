@@ -14,7 +14,7 @@
 </div>
 
 {#if $sessionStore.items.length === 0}
-  <div style="padding:24px 12px;text-align:center;background:#0a0a0a;box-shadow:inset 0 3px 8px rgba(0,0,0,.7);color:var(--color-text-dim);font-family:'VT323',monospace;font-size:15px;letter-spacing:.08em;">
+  <div style="padding:24px 12px;text-align:center;background:var(--panel-deep);border-radius:var(--radius-md);color:var(--ash-dim);font-family:var(--font-mono);font-size:12px;letter-spacing:.08em;">
     &gt; QUEUE EMPTY · ADD A PATTERN
   </div>
 {:else}

@@ -8,14 +8,24 @@ interface SessionState {
 
 export const sessionStore = writable<SessionState>({ items: [] })
 
-export function addToSession(): void {
+/**
+ * Build a SessionItem from the current configurator snapshot WITHOUT
+ * mutating the queue. Used by the single-export path so exporting with an
+ * empty queue does not silently add a hidden item.
+ */
+export function createSessionItem(): SessionItem {
   const config = getConfigSnapshot()
-  const item: SessionItem = {
+  return {
     id: crypto.randomUUID(),
     label: `${config.pattern.name} (${config.loopLength} bar${config.loopLength > 1 ? 's' : ''})`,
     config,
   }
+}
+
+export function addToSession(): SessionItem {
+  const item = createSessionItem()
   sessionStore.update(state => ({ items: [...state.items, item] }))
+  return item
 }
 
 export function removeFromSession(id: string): void {

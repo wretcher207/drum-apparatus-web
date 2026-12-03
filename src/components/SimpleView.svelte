@@ -1,7 +1,7 @@
 <script lang="ts">
   import { libraryStore } from '../lib/stores/library'
   import { configuratorStore, loadGroove } from '../lib/stores/configurator'
-  import { sessionStore, addToSession, clearSession } from '../lib/stores/session'
+  import { sessionStore, addToSession, createSessionItem, clearSession } from '../lib/stores/session'
   import { transportStore } from '../lib/stores/transport'
   import { startTransport, stopTransport } from '../lib/audio/scheduler'
   import { setMasterVolume } from '../lib/audio/engine'
@@ -55,8 +55,7 @@
         a.href = url; a.download = 'drum-apparatus-session.zip'; a.click()
         URL.revokeObjectURL(url)
       } else {
-        addToSession()
-        const item = $sessionStore.items[$sessionStore.items.length - 1]
+        const item = createSessionItem()
         const blob = exportSingle(item)
         const url = URL.createObjectURL(blob)
         const a = document.createElement('a')
@@ -381,7 +380,7 @@
     height: 100vh;
     background: var(--bg);
     color: var(--bone);
-    font-family: 'Inter', system-ui, sans-serif;
+    font-family: var(--font-sans);
     font-size: 13px;
     overflow: hidden;
   }
@@ -400,7 +399,7 @@
     display: flex;
     align-items: center;
     gap: 12px;
-    font-family: 'Barlow Condensed', sans-serif;
+    font-family: var(--font-sans);
     font-weight: 700;
     font-size: 14px;
     letter-spacing: .22em;
@@ -408,7 +407,7 @@
     text-transform: uppercase;
   }
   .product-tagline {
-    font-family: 'Barlow Condensed', sans-serif;
+    font-family: var(--font-sans);
     font-size: 11px;
     letter-spacing: .22em;
     color: var(--ash-dim);
@@ -429,7 +428,7 @@
     overflow-y: auto;
   }
   .browser-label {
-    font-family: 'Barlow Condensed', sans-serif;
+    font-family: var(--font-sans);
     font-size: 10px;
     letter-spacing: .3em;
     color: var(--slime-muted);
@@ -446,7 +445,7 @@
     border: 1px solid transparent;
     border-radius: 3px;
     color: var(--ash-dim);
-    font-family: 'Barlow Condensed', sans-serif;
+    font-family: var(--font-sans);
     font-size: 13px;
     letter-spacing: .1em;
     text-transform: uppercase;
@@ -456,7 +455,7 @@
   }
   .genre-btn:hover { color: var(--bone); background: var(--panel-raised); }
   .genre-btn.active {
-    color: var(--bg);
+    color: #fff;
     background: var(--slime);
     border-color: var(--slime);
     font-weight: 700;
@@ -464,7 +463,7 @@
   .genre-count {
     font-size: 10px;
     opacity: .6;
-    font-family: 'Inter', sans-serif;
+    font-family: var(--font-sans);
     text-transform: none;
     letter-spacing: 0;
   }
@@ -486,7 +485,7 @@
   .groove-btn:hover { background: var(--panel-raised); border-color: var(--hairline); }
   .groove-btn.active { background: var(--slime-black); border-color: var(--slime-dim); }
   .groove-name {
-    font-family: 'Barlow Condensed', sans-serif;
+    font-family: var(--font-sans);
     font-size: 12px;
     letter-spacing: .08em;
     color: var(--ash);
@@ -494,7 +493,7 @@
   }
   .groove-btn.active .groove-name { color: var(--slime-soft); }
   .groove-notation {
-    font-family: 'JetBrains Mono', monospace;
+    font-family: var(--font-mono);
     font-size: 9px;
     color: var(--ash-dead);
     letter-spacing: .04em;
@@ -514,11 +513,11 @@
   .pattern-display {
     background: var(--panel);
     border: 1px solid var(--border);
-    border-radius: 4px;
+    border-radius: var(--radius-md);
     padding: 16px 20px;
   }
   .pattern-name {
-    font-family: 'Barlow Condensed', sans-serif;
+    font-family: var(--font-sans);
     font-weight: 700;
     font-size: 22px;
     letter-spacing: .1em;
@@ -529,7 +528,7 @@
   .pattern-notation-row { display: flex; align-items: center; gap: 16px; }
   .notation-block { flex: 1; }
   .notation-label {
-    font-family: 'Barlow Condensed', sans-serif;
+    font-family: var(--font-sans);
     font-size: 10px;
     letter-spacing: .25em;
     color: var(--ash-dim);
@@ -537,7 +536,7 @@
     margin-bottom: 4px;
   }
   .notation-text {
-    font-family: 'JetBrains Mono', monospace;
+    font-family: var(--font-mono);
     font-size: 16px;
     color: var(--bone);
     letter-spacing: .15em;
@@ -547,14 +546,14 @@
   .overlay-section, .powerhand-section {
     background: var(--panel);
     border: 1px solid var(--border);
-    border-radius: 4px;
+    border-radius: var(--radius-md);
     padding: 16px 20px;
   }
   .section-label {
     display: flex;
     align-items: center;
     gap: 8px;
-    font-family: 'Barlow Condensed', sans-serif;
+    font-family: var(--font-sans);
     font-size: 10px;
     letter-spacing: .28em;
     color: var(--slime-muted);
@@ -564,7 +563,7 @@
   .overlay-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
   .overlay-field { display: flex; flex-direction: column; gap: 5px; }
   .overlay-field-label {
-    font-family: 'Barlow Condensed', sans-serif;
+    font-family: var(--font-sans);
     font-size: 11px;
     letter-spacing: .2em;
     color: var(--ash);
@@ -575,7 +574,7 @@
     border: 1px solid var(--hairline);
     border-radius: 3px;
     color: var(--bone);
-    font-family: 'JetBrains Mono', monospace;
+    font-family: var(--font-mono);
     font-size: 14px;
     letter-spacing: .12em;
     padding: 8px 12px;
@@ -584,14 +583,14 @@
   }
   .overlay-txt:focus { border-color: var(--slime-dim); }
   .overlay-txt::placeholder { color: var(--ash-dead); }
-  .overlay-hint { font-size: 10px; color: var(--ash-dim); letter-spacing: .04em; font-family: 'JetBrains Mono', monospace; }
+  .overlay-hint { font-size: 10px; color: var(--ash-dim); letter-spacing: .04em; font-family: var(--font-mono); }
   .clear-btn {
     margin-top: 12px;
     background: transparent;
     border: 1px solid var(--ash-dead);
     border-radius: 3px;
     color: var(--ash-dim);
-    font-family: 'Barlow Condensed', sans-serif;
+    font-family: var(--font-sans);
     font-size: 10px;
     letter-spacing: .2em;
     padding: 5px 12px;
@@ -607,7 +606,7 @@
     border: 1px solid var(--hairline);
     border-radius: 3px;
     color: var(--bone);
-    font-family: 'Barlow Condensed', sans-serif;
+    font-family: var(--font-sans);
     font-size: 13px;
     letter-spacing: .06em;
     padding: 8px 10px;
@@ -618,8 +617,8 @@
   .ph-select:focus { border-color: var(--slime-dim); }
   .vel-row { display: flex; align-items: center; gap: 10px; }
   .vel-slider { flex: 1; accent-color: var(--slime); cursor: pointer; }
-  .vel-value { font-family: 'JetBrains Mono', monospace; font-size: 13px; color: var(--slime-soft); min-width: 28px; text-align: right; }
-  .ph-hint { margin-top: 8px; font-size: 10px; color: var(--ash-dim); letter-spacing: .04em; font-family: 'JetBrains Mono', monospace; }
+  .vel-value { font-family: var(--font-mono); font-size: 13px; color: var(--slime-soft); min-width: 28px; text-align: right; }
+  .ph-hint { margin-top: 8px; font-size: 10px; color: var(--ash-dim); letter-spacing: .04em; font-family: var(--font-mono); }
 
   .transport-panel {
     border-left: 1px solid var(--border);
@@ -632,7 +631,7 @@
 
   .bpm-block { display: flex; flex-direction: column; gap: 8px; }
   .bpm-label, .loop-label, .queue-label, .export-label {
-    font-family: 'Barlow Condensed', sans-serif;
+    font-family: var(--font-sans);
     font-size: 10px;
     letter-spacing: .28em;
     color: var(--slime-muted);
@@ -643,7 +642,7 @@
     border: 1px solid var(--hairline);
     border-radius: 3px;
     color: var(--bone);
-    font-family: 'JetBrains Mono', monospace;
+    font-family: var(--font-mono);
     font-size: 28px;
     font-weight: 700;
     padding: 8px 12px;
@@ -659,7 +658,7 @@
     border: 1px solid var(--hairline);
     border-radius: 3px;
     color: var(--ash-dim);
-    font-family: 'Barlow Condensed', sans-serif;
+    font-family: var(--font-sans);
     font-size: 11px;
     letter-spacing: .06em;
     padding: 4px 8px;
@@ -677,7 +676,7 @@
     border: 1px solid var(--hairline);
     border-radius: 3px;
     color: var(--ash-dim);
-    font-family: 'Barlow Condensed', sans-serif;
+    font-family: var(--font-sans);
     font-size: 11px;
     letter-spacing: .06em;
     padding: 6px 4px;
@@ -706,7 +705,7 @@
   .play-btn.playing { background: var(--slime-deep); color: var(--slime); border-color: var(--slime-dim); box-shadow: 0 0 24px var(--glow-slime); }
 
   .queue-block { display: flex; flex-direction: column; gap: 8px; }
-  .queue-count { font-family: 'JetBrains Mono', monospace; font-size: 20px; font-weight: 700; color: var(--bone); }
+  .queue-count { font-family: var(--font-mono); font-size: 20px; font-weight: 700; color: var(--bone); }
   .queue-btns { display: flex; gap: 6px; }
   .action-btn {
     flex: 1;
@@ -714,7 +713,7 @@
     border: 1px solid var(--hairline);
     border-radius: 3px;
     color: var(--ash);
-    font-family: 'Barlow Condensed', sans-serif;
+    font-family: var(--font-sans);
     font-size: 12px;
     letter-spacing: .1em;
     padding: 7px 10px;
@@ -731,7 +730,7 @@
     border: 1px solid var(--ash-dead);
     border-radius: 3px;
     color: var(--ash-dim);
-    font-family: 'Barlow Condensed', sans-serif;
+    font-family: var(--font-sans);
     font-size: 10px;
     letter-spacing: .15em;
     padding: 6px 10px;
@@ -746,25 +745,25 @@
     gap: 8px;
     background: var(--slime);
     border: none;
-    border-radius: 4px;
-    color: var(--bg);
-    font-family: 'Barlow Condensed', sans-serif;
+    border-radius: var(--radius-pill);
+    color: #fff;
+    font-family: var(--font-sans);
     font-weight: 700;
     font-size: 13px;
-    letter-spacing: .15em;
-    padding: 12px 16px;
+    letter-spacing: .12em;
+    padding: 13px 16px;
     cursor: pointer;
-    transition: all 120ms;
+    transition: all 150ms cubic-bezier(0.25, 1, 0.5, 1);
   }
-  .export-btn:hover:not(:disabled) { background: var(--slime-soft); box-shadow: 0 0 20px var(--glow-slime); }
+  .export-btn:hover:not(:disabled) { background: var(--slime-soft); box-shadow: 0 8px 24px rgba(128,82,255,0.32); }
   .export-btn:disabled { opacity: .5; cursor: default; }
-  .export-format { font-size: 10px; color: var(--ash-dead); letter-spacing: .08em; text-align: center; font-family: 'JetBrains Mono', monospace; }
+  .export-format { font-size: 10px; color: var(--ash-dead); letter-spacing: .08em; text-align: center; font-family: var(--font-mono); }
 
   .product-footer {
     padding: 10px 28px;
     border-top: 1px solid var(--border);
     background: var(--panel);
-    font-family: 'Barlow Condensed', sans-serif;
+    font-family: var(--font-sans);
     font-size: 10px;
     letter-spacing: .28em;
     color: var(--ash-dead);

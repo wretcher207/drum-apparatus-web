@@ -1,4 +1,4 @@
-import type { VelocityMode } from '../../types'
+import type { VelocityMode } from '../types'
 
 export interface VelocityParams {
   baseVelocity: number

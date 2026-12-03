@@ -208,7 +208,7 @@
         maxlength={32}
         oninput={(e) => configuratorStore.update(s => ({ ...s, overlay: { ...s.overlay, kick: (e.target as HTMLInputElement).value.toUpperCase() } }))}
       />
-      <div style="font-size:10px;color:var(--color-crt-off);font-family:'JetBrains Mono',monospace;letter-spacing:.05em;">
+      <div style="font-size:10px;color:var(--ash-dim);font-family:var(--font-mono);letter-spacing:.05em;">
         K = hard vel · k = soft vel · - = space
       </div>
     </div>
@@ -221,7 +221,7 @@
         maxlength={32}
         oninput={(e) => configuratorStore.update(s => ({ ...s, overlay: { ...s.overlay, snare: (e.target as HTMLInputElement).value.toUpperCase() } }))}
       />
-      <div style="font-size:10px;color:var(--color-crt-off);font-family:'JetBrains Mono',monospace;letter-spacing:.05em;">
+      <div style="font-size:10px;color:var(--ash-dim);font-family:var(--font-mono);letter-spacing:.05em;">
         S = hard vel · s = soft vel · - = space
       </div>
     </div>
