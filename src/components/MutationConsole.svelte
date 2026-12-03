@@ -81,6 +81,7 @@
   function mutate() {
     // Nudge random steps: flip a handful of low-priority hits
     configuratorStore.update(s => {
+      if (s.pattern.phrase) return s
       const cur = [...s.pattern.steps]
       const steps = s.timeSignature.steps
       // Add or remove 1-2 random kicks
@@ -288,7 +289,7 @@
   <!-- MUTATION ACTIONS -->
   <div class="mut-section mut-actions">
     <div class="mut-section-title" style="font-size:8px;">Actions</div>
-    <button type="button" class="mut-btn primary" onclick={mutate} title="Create a variation while preserving core feel">Mutate DNA</button>
+    <button type="button" class="mut-btn primary" onclick={mutate} disabled={!!$configuratorStore.pattern.phrase} title={$configuratorStore.pattern.phrase ? 'Phrase grooves are edited in PHRASE' : 'Create a variation while preserving core feel'}>Mutate DNA</button>
     <button type="button" class="mut-btn" onclick={tighten} title="Reduce timing and velocity variation">Tighten</button>
     <button type="button" class="mut-btn" onclick={dehumanize} title="Remove all humanization">Dehumanize</button>
     <button type="button" class="mut-btn warn" onclick={resetToBase} title="Reset pattern to original state">Reset</button>

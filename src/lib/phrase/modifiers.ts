@@ -51,7 +51,7 @@ export function defaultTemplate(kind: LaneKind, length: number): string {
   return kind === 'kick' ? 'K' + '-'.repeat(length - 1) : '-'.repeat(length)
 }
 
-function fitTemplate(template: string | undefined, kind: LaneKind, length: number): string {
+export function fitTemplate(template: string | undefined, kind: LaneKind, length: number): string {
   if (template === undefined) return defaultTemplate(kind, length)
   return template.slice(0, length).padEnd(length, '-')
 }

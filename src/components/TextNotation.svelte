@@ -11,7 +11,7 @@
 
   function updateFromNotation(newKick: string, newSnare: string) {
     const steps = parseNotation(newKick, newSnare)
-    configuratorStore.update(state => ({
+    configuratorStore.update(state => state.pattern.phrase ? state : ({
       ...state,
       pattern: {
         ...state.pattern,

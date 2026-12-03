@@ -6,6 +6,12 @@
   import { SUBDIVISIONS } from '../lib/constants/time-signatures'
   import { stepsToNotation } from '../lib/midi-engine'
   import type { KitPiece } from '../lib/types'
+  import { matrixMode } from '../lib/stores/phrase'
+  import SegSelector from './hw/SegSelector.svelte'
+  import PhraseBuilder from './phrase/PhraseBuilder.svelte'
+
+  // A phrase groove is edited in PHRASE; the grid is read-only for it
+  const isPhrase = $derived(!!$configuratorStore.pattern.phrase)
 
   type EditMode = 'ADD' | 'REMOVE' | 'GHOST' | 'ACCENT'
   let editMode = $state<EditMode>('ADD')
@@ -80,7 +86,7 @@
   }
 
   function mutateSteps(fn: (steps: ReturnType<typeof Array.prototype.slice>) => typeof steps) {
-    configuratorStore.update(state => ({
+    configuratorStore.update(state => state.pattern.phrase ? state : ({
       ...state,
       pattern: {
         ...state.pattern,
@@ -173,7 +179,17 @@
     else toggleSnare(step)
   }
 
+  // Turn a phrase groove into a plain one-bar groove. The phrase is lost.
+  function flatten() {
+    if (!confirm('Flatten to grid? Bar 1 becomes an editable groove and the phrase is removed.')) return
+    configuratorStore.update(s => ({
+      ...s,
+      pattern: { name: s.pattern.name, category: 'CUSTOM', steps: s.pattern.steps },
+    }))
+  }
+
   function clearAll() {
+    if (isPhrase) return
     if (!confirm('Clear all steps?')) return
     configuratorStore.update(s => ({
       ...s,
@@ -182,6 +198,7 @@
   }
 
   function saveCustom() {
+    if (isPhrase) return
     const name = prompt('Name this groove:')
     if (!name) return
     const state = $configuratorStore
@@ -205,11 +222,31 @@
       </div>
     </div>
     <div style="display:flex;gap:5px;flex-shrink:0;flex-wrap:wrap;align-items:center;">
-      <button type="button" class="btn sm" onclick={saveCustom}>Save</button>
+      <SegSelector
+        value={$matrixMode}
+        options={[{ value: 'GRID', label: 'GRID' }, { value: 'PHRASE', label: 'PHRASE' }]}
+        onChange={(v) => matrixMode.set(v)}
+      />
+      {#if $matrixMode === 'GRID'}
+        <button type="button" class="btn sm" onclick={saveCustom} disabled={isPhrase}>Save</button>
+      {/if}
       <button type="button" class="btn sm primary" onclick={() => addToSession()}>+ Queue</button>
-      <button type="button" class="btn sm warn" onclick={clearAll}>Clear</button>
+      {#if $matrixMode === 'GRID'}
+        <button type="button" class="btn sm warn" onclick={clearAll} disabled={isPhrase}>Clear</button>
+      {/if}
     </div>
   </div>
+
+  {#if $matrixMode === 'PHRASE'}
+    <PhraseBuilder />
+  {:else}
+
+  {#if isPhrase}
+    <div class="pb-notice" role="status">
+      <span>This groove is a phrase. Edit it in PHRASE.</span>
+      <button type="button" class="btn sm" onclick={flatten}>Flatten to grid</button>
+    </div>
+  {/if}
 
   <!-- Edit mode toolbar -->
   <div class="edit-toolbar">
@@ -416,4 +453,6 @@
       K=hard k=soft S=snare s=soft g=ghost f=flam -=rest
     </div>
   </div>
+
+  {/if}
 </div>

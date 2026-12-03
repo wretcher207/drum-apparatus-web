@@ -24,6 +24,7 @@
 
   function toggleStep(piece: KitPiece, step: number) {
     configuratorStore.update(state => {
+      if (state.pattern.phrase) return state  // phrase grooves are edited in the Phrase Builder
       const cur = [...state.pattern.steps]
       const i = cur.findIndex(e => e.step === step && e.piece === piece)
       if (i >= 0) cur.splice(i, 1)
@@ -34,6 +35,7 @@
   function cycleVelocity(piece: KitPiece, step: number) {
     const v = [127, 110, 80, 45]
     configuratorStore.update(state => {
+      if (state.pattern.phrase) return state  // phrase grooves are edited in the Phrase Builder
       const cur = [...state.pattern.steps]
       const ex = cur.find(e => e.step === step && e.piece === piece)
       if (ex) {
@@ -45,6 +47,7 @@
   }
 
   function clearAll() {
+    if ($configuratorStore.pattern.phrase) return
     if (!confirm('Clear all steps?')) return
     configuratorStore.update(s => ({ ...s, pattern: { ...s.pattern, steps: [], kickNotation: undefined, snareNotation: undefined } }))
   }
