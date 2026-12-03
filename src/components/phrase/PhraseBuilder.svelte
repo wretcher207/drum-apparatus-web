@@ -6,7 +6,7 @@
   import {
     phraseStore, addLane, readout, rerollSeed, selectBlock, setReset, setShortForm, MAX_LANES, type EditMode,
   } from '../../lib/stores/phrase'
-  import { compilePhrase, layoutBlocks } from '../../lib/phrase'
+  import { compilePhrase, layoutBlocks, phraseFile } from '../../lib/phrase'
   import type { Phrase } from '../../lib/types'
   import SegSelector from '../hw/SegSelector.svelte'
   import BlockStrip from './BlockStrip.svelte'
@@ -56,6 +56,17 @@
     if (!name) return
     addCustomPhrase({ ...phrase, name })
   }
+
+  // The whole phrase as a file the REAPER drum engine can read
+  function exportPhraseFile() {
+    const json = JSON.stringify(phraseFile(phrase, stepsInBar, loopLength), null, 1)
+    const url = URL.createObjectURL(new Blob([json], { type: 'application/json' }))
+    const a = document.createElement('a')
+    a.href = url
+    a.download = `${phrase.name.replace(/[^a-zA-Z0-9_-]/g, '-').toLowerCase()}.phrase.json`
+    a.click()
+    URL.revokeObjectURL(url)
+  }
 </script>
 
 <div class="pb-wrap">
@@ -84,6 +95,7 @@
     <div class="pb-actions">
       <button type="button" class="btn sm primary" onclick={() => loadPhrase(phrase)}>Use as groove</button>
       <button type="button" class="btn sm" onclick={savePhrase}>Save phrase</button>
+      <button type="button" class="btn sm" onclick={exportPhraseFile} title="Save the whole phrase as a file for the REAPER drum engine">Export phrase file</button>
     </div>
   </div>
   <div class="pb-readout {$phraseStore.error ? 'bad' : ''}" role="status">

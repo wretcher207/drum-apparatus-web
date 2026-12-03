@@ -13,3 +13,5 @@ export {
 export { defaultTemplate, fitTemplate, GHOST_MIN, GHOST_MAX } from './modifiers'
 export { mulberry32, instanceRng, randomSeed } from './rng'
 export { PHRASE_PRESETS } from './presets'
+export { phraseFile } from './file'
+export type { PhraseFile } from './file'
