@@ -17,3 +17,13 @@ export const CYMBAL_PIECE_OPTIONS: { value: KitPiece; label: string }[] = KIT_GR
   .filter(g => g.group === 'HI_HATS' || g.group === 'RIDES' || g.group === 'CRASHES' || g.group === 'EFFECTS')
   .flatMap(g => g.pieces)
   .map(piece => ({ value: piece, label: KIT_PIECE_LABELS[piece] }))
+
+const LANE_NAME = { kick: 'Kick', snare: 'Snare', cymbal: 'Cymbal', tom: 'Toms', aux: 'Aux' } as const
+
+// "Cymbal 2" when a phrase has several lanes of one kind, otherwise just "Cymbal"
+export function laneLabel(phrase: Phrase, id: string): string {
+  const lane = phrase.lanes.find(l => l.id === id)
+  if (!lane) return id
+  const same = phrase.lanes.filter(l => l.kind === lane.kind)
+  return same.length > 1 ? `${LANE_NAME[lane.kind]} ${same.indexOf(lane) + 1}` : LANE_NAME[lane.kind]
+}

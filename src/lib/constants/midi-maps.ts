@@ -49,4 +49,16 @@ export const MIDI_MAP_PRESETS: MidiMapPreset[] = [
       SPLASH_L: 55, SPLASH_R: 55, BELL: 53,
     },
   },
+  {
+    name: 'General MIDI',
+    map: {
+      KICK_R: 36, KICK_L: 35, SNARE: 38, SNARE_FLAM: 38, SNARE_RIM: 37, SNARE_GHOST: 38,
+      TOM_1: 50, TOM_2: 48, TOM_3: 45, TOM_4: 41,
+      HH_CLOSED_TIP: 42, HH_CLOSED_EDGE: 42, HH_OPEN_1: 46, HH_OPEN_2: 46, HH_OPEN_3: 46, HH_PEDAL: 44,
+      RIDE_TIP: 51, RIDE_BELL: 53, RIDE_CRASH: 59,
+      CRASH_L: 49, CRASH_R: 57, BIG_CRASH: 49,
+      CHINA_L: 52, CHINA_R: 52, STACK: 52,
+      SPLASH_L: 55, SPLASH_R: 55, BELL: 56,
+    },
+  },
 ]
